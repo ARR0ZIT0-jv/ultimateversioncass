@@ -6,7 +6,7 @@
 
 #include <cstdint>
 
-constexpr int kNetMaxBase = 64;       // maximo de municipios base soportados en la particion
+constexpr int kNetMaxBase = 512;       // maximo de municipios base soportados en la particion
 
 // Configuracion difundida por el Master con MPI_Bcast (incluye la particion).
 struct NetConfigMPI {

@@ -8,6 +8,7 @@
 //   1,2,2,1... : lista explicita con el rank (1 o 2) de cada municipio base, en el orden del CSV.
 #include "parallel/NetworkEngine.hpp"
 #include <algorithm>
+#include <fstream>
 #include <numeric>
 #include <sstream>
 #include <string>
@@ -16,7 +17,17 @@
 inline std::vector<int> make_partition(const std::vector<NetNode>& base, const std::string& spec) {
     const size_t B = base.size();
     std::vector<int> owner(B, 2);
-    if (spec == "balanced") {
+
+    std::string s = spec;
+    std::ifstream f(spec);
+    if (f.is_open()) {
+        std::string line;
+        if (std::getline(f, line)) {
+            s = line;
+        }
+    }
+
+    if (s == "balanced") {
         std::vector<size_t> idx(B);
         std::iota(idx.begin(), idx.end(), 0);
         std::stable_sort(idx.begin(), idx.end(), [&](size_t a, size_t b) { return base[a].population > base[b].population; });
@@ -26,11 +37,16 @@ inline std::vector<int> make_partition(const std::vector<NetNode>& base, const s
             owner[k] = w;
             load[w] += base[k].population;
         }
-    } else if (spec.find(',') != std::string::npos) {
-        std::stringstream ss(spec);
+    } else if (s.find(',') != std::string::npos) {
+        std::stringstream ss(s);
         std::string tok;
         size_t k = 0;
-        while (std::getline(ss, tok, ',') && k < B) owner[k++] = (std::stoi(tok) == 1) ? 1 : 2;
+        while (std::getline(ss, tok, ',') && k < B) {
+            tok.erase(std::remove_if(tok.begin(), tok.end(), ::isspace), tok.end());
+            if (!tok.empty()) {
+                owner[k++] = (std::stoi(tok) == 1) ? 1 : 2;
+            }
+        }
     } else { // geo
         for (size_t k = 0; k < B; ++k) {
             const int id = base[k].id;

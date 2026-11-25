@@ -1,0 +1,112 @@
+id,nombre,continente,worker,celdas
+0,Estados Unidos,Norteamérica,1,544
+1,Canadá,Norteamérica,1,1007
+2,Groenlandia,Norteamérica,1,545
+3,México,Norteamérica,1,75
+4,Brasil,Sudamérica,1,284
+5,Argentina,Sudamérica,1,120
+6,Perú,Sudamérica,1,40
+7,Colombia,Sudamérica,1,40
+8,Venezuela,Sudamérica,1,27
+9,Bolivia,Sudamérica,1,36
+10,Paraguay,Sudamérica,1,16
+11,Uruguay,Sudamérica,1,7
+12,Ecuador,Sudamérica,1,7
+13,Chile,Sudamérica,1,31
+14,Guyana,Sudamérica,1,4
+15,Surinam,Sudamérica,1,6
+16,Guayana Francesa,Sudamérica,1,4
+17,Islandia,Europa,1,10
+18,Reino Unido,Europa,1,11
+19,Irlanda,Europa,1,5
+20,Noruega,Europa,1,52
+21,Suecia,Europa,2,45
+22,Finlandia,Europa,2,38
+23,Alemania,Europa,1,25
+24,Polonia,Europa,2,25
+25,Francia,Europa,1,33
+26,España,Europa,1,20
+27,Portugal,Europa,1,5
+28,Italia,Europa,1,20
+29,Ucrania,Europa,2,36
+30,Bielorrusia,Europa,2,15
+31,Rumania,Europa,2,13
+32,Rusia,Asia,2,1663
+33,Turquía,Asia,2,33
+34,Irak,Asia,2,20
+35,Arabia Saudita,Asia,2,73
+36,Irán,Asia,2,72
+37,Afganistán,Asia,2,26
+38,Pakistán,Asia,2,33
+39,Kazajistán,Asia,2,162
+40,Mongolia,Asia,2,85
+41,China,Asia,2,405
+42,India,Asia,2,107
+43,Japón,Asia,2,14
+44,Birmania,Asia,2,18
+45,Filipinas,Asia,2,10
+46,Indonesia,Asia,2,49
+47,Marruecos,África,1,13
+48,Argelia,África,1,92
+49,Libia,África,2,59
+50,Egipto,África,2,33
+51,Malí,África,1,40
+52,Níger,África,1,39
+53,Chad,África,2,42
+54,Sudán,África,2,81
+55,Nigeria,África,1,28
+56,Etiopía,África,2,35
+57,Somalia,África,2,15
+58,Kenia,África,2,18
+59,Tanzania,África,2,26
+60,RD Congo,África,2,67
+61,Rep. Centroafricana,África,2,14
+62,Angola,África,2,36
+63,Zambia,África,2,26
+64,Namibia,África,2,25
+65,Botsuana,África,2,18
+66,Sudáfrica,África,2,47
+67,Madagascar,África,2,19
+68,Australia,Oceanía,2,286
+69,Nueva Zelanda,Oceanía,2,11
+70,Papúa Nueva Guinea,Oceanía,2,11
+71,Mauritania,África,1,35
+72,Mozambique,África,2,26
+73,Turkmenistán,Asia,2,22
+74,Uzbekistán,Asia,2,19
+75,Yemen,Asia,2,14
+76,Camerún,África,1,14
+77,Tailandia,Asia,2,14
+78,Sáhara Occidental,África,1,11
+79,Costa de Marfil,África,1,14
+80,Zimbabue,África,2,11
+81,Laos,Asia,2,10
+82,Kirguistán,Asia,2,9
+83,Guinea,África,1,9
+84,Ghana,África,1,10
+85,Rep. del Congo,África,2,9
+86,Omán,Asia,2,8
+87,Burkina Faso,África,1,8
+88,Bulgaria,Europa,2,7
+89,Siria,Asia,2,7
+90,Gabón,África,1,7
+91,Lituania,Europa,2,6
+92,Hungría,Europa,2,6
+93,Túnez,África,1,6
+94,Senegal,África,1,6
+95,Serbia,Europa,2,6
+96,Grecia,Europa,2,5
+97,Tayikistán,Asia,2,8
+98,Nicaragua,Norteamérica,1,5
+99,Camboya,Asia,2,12
+100,Corea del Sur,Asia,2,4
+101,Bangladés,Asia,2,4
+102,Vietnam,Asia,2,4
+103,Guatemala,Norteamérica,1,4
+104,Honduras,Norteamérica,1,6
+105,Malasia,Asia,2,4
+106,Estonia,Europa,2,3
+107,Corea del Norte,Asia,2,3
+108,Nepal,Asia,2,4
+109,Malaui,África,2,3
+110,Nueva Caledonia,Oceanía,2,3

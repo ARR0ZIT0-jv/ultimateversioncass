@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Simulador de Epidemias — Provincias de Tarija</title>
+<title>Simulador de Epidemias — Mapa del Mundo</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#0b1120;color:#e2e8f0;font-family:system-ui,"Segoe UI",Roboto,sans-serif;font-size:12.5px;height:100vh;overflow:hidden;display:flex;flex-direction:column}
@@ -31,7 +31,6 @@ aside{padding:12px 14px;border-right:1px solid #1e3a5f;overflow-y:auto;display:f
 input[type=range]{width:100%;accent-color:#3b82f6;margin-top:2px;cursor:pointer}
 select{width:100%;background:#0f1f3d;border:1px solid #1e3a5f;border-radius:6px;color:#e2e8f0;padding:5px 7px;margin-top:3px;font-size:12px}
 
-/* Age group sliders styling */
 .age-box{background:#081020;border:1px solid #1e3a5f;border-radius:8px;padding:8px;margin-top:3px}
 .age-row{display:flex;flex-direction:column;gap:1px;margin-bottom:7px}
 .age-header{display:flex;justify-content:space-between;font-size:11.5px}
@@ -46,10 +45,13 @@ select{width:100%;background:#0f1f3d;border:1px solid #1e3a5f;border-radius:6px;
 /* ---- Map side ---- */
 .map-side{display:flex;flex-direction:column;min-height:0;padding:10px;gap:7px;background:#060d1a}
 
-.canvas-wrap{flex:1;min-height:0;position:relative;background:#1e293b;border-radius:10px;border:1px solid #1e3a5f;overflow:hidden;display:flex;align-items:center;justify-content:center}
-canvas#map{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.canvas-wrap{flex:1;min-height:0;position:relative;background:#1e293b;border-radius:10px;border:1px solid #1e3a5f;overflow:hidden;cursor:grab;user-select:none}
+canvas#map{position:absolute;left:0;top:0;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 
-/* Day & Play controls */
+.zoom-controls{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:5px;z-index:20}
+.zoom-controls button{background:rgba(15,31,61,0.85);border:1px solid #1e3a5f;color:#e2e8f0;border-radius:6px;width:32px;height:32px;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.zoom-controls button:hover{background:#1d4ed8;border-color:#3b82f6;color:#fff}
+
 .day-row{display:flex;align-items:center;gap:10px;padding:7px 12px;background:#0f1f3d;border-radius:8px;border:1px solid #1e3a5f;flex-shrink:0}
 .btn-play{background:#2563eb;color:#fff;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer}
 .btn-play:hover{background:#1d4ed8}
@@ -58,26 +60,22 @@ canvas#map{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 #daySlider{flex:1;accent-color:#3b82f6;cursor:pointer}
 .spd-hint{font-size:11px;color:#94a3b8;white-space:nowrap}
 
-/* Stats strip: Recuperados en AZUL (#3b82f6) y Fallecidos en NEGRO (#09090b o borde contrastado) */
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex-shrink:0}
 .stat{padding:6px 10px;border-radius:8px;border:1px solid #1e3a5f;background:#0f1f3d}
 .stat .lbl{font-size:9.5px;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em}
 .stat .val{font-size:16px;font-weight:800;font-family:ui-monospace,monospace;margin-top:1px}
-.ss .val{color:#22c55e} 
-.si .val{color:#ef4444} 
-.sr .val{color:#3b82f6} /* Azul para Recuperados */
-.sd .val{color:#e2e8f0;text-shadow:0 0 4px #000;background:#050505;padding:1px 6px;border-radius:4px;display:inline-block;border:1px solid #334155} /* Negro para Fallecidos */
+.ss .val{color:#22c55e}
+.si .val{color:#ef4444}
+.sr .val{color:#3b82f6}
+.sd .val{color:#e2e8f0;text-shadow:0 0 4px #000;background:#050505;padding:1px 6px;border-radius:4px;display:inline-block;border:1px solid #334155}
 
-/* Legend */
-.legend{display:flex;gap:14px;font-size:11px;color:#94a3b8;align-items:center;flex-shrink:0}
+.legend{display:flex;gap:14px;font-size:11px;color:#94a3b8;align-items:center;flex-shrink:0;flex-wrap:wrap}
 .ld{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle}
 
-/* Tooltip */
 #tt{position:fixed;background:rgba(8,15,35,.97);border:1px solid #3b82f6;border-radius:8px;padding:8px 12px;font-size:11px;pointer-events:none;z-index:9999;display:none;min-width:170px}
 #tt .tc{font-weight:700;color:#93c5fd;margin-bottom:4px;font-size:12px}
 #tt .tr{display:flex;justify-content:space-between;gap:12px;padding:1px 0}
 
-/* ---- Panel de clúster (Master / Worker 1 / Worker 2) ---- */
 .exec-note{font-size:10px;color:#64748b;line-height:1.3;margin-top:4px}
 #cluster{flex-shrink:0;display:none;flex-direction:column;gap:5px}
 #cluster.on{display:flex}
@@ -102,7 +100,8 @@ canvas#map{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
 </head>
 <body>
 <header>
-  <h1>🗺️ Simulador de Epidemias — Provincias de Tarija</h1>
+  <h1>🌍 Simulador de Epidemias — Mapa del Mundo</h1>
+  <small>111 países · Worker 1 (mitad occidental) · Worker 2 (mitad oriental)</small>
 </header>
 
 <div class="layout">
@@ -113,7 +112,7 @@ canvas#map{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
     </div>
 
     <div>
-      <div class="sec">2 · Foco del brote</div>
+      <div class="sec">2 · País foco del brote</div>
       <select id="seedNode"></select>
     </div>
 
@@ -121,60 +120,53 @@ canvas#map{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
       <div class="sec">3 · Medidas y parámetros</div>
 
       <div class="ctrl-row"><span>Días a simular</span><span class="val" id="v-days">60</span></div>
-      <input type="range" id="s-days" min="10" max="180" step="5" value="60">
+      <input type="range" id="s-days" min="10" max="365" step="5" value="60">
 
       <div class="ctrl-row"><span>Infectados iniciales</span><span class="val" id="v-inf">100</span></div>
-      <input type="range" id="s-inf" min="1" max="500" step="5" value="100">
+      <input type="range" id="s-inf" min="1" max="1000" step="10" value="100">
+
+      <div class="ctrl-row"><span>⚡ Probabilidad contagio (β)</span><span class="val" id="v-beta" style="color:#f87171">0.035</span></div>
+      <input type="range" id="s-beta" min="0.010" max="0.120" step="0.005" value="0.035" style="accent-color:#ef4444">
 
       <div class="ctrl-row"><span>😷 Uso de mascarilla</span><span class="val" id="v-msk" style="color:#6ee7b7">30 %</span></div>
       <input type="range" id="s-msk" min="0" max="0.95" step="0.05" value="0.30" style="accent-color:#10b981">
 
-      <div class="ctrl-row"><span>Contactos / persona / día</span><span class="val" id="v-con">10</span></div>
-      <input type="range" id="s-con" min="2" max="30" step="1" value="10">
+      <div class="ctrl-row"><span>Contactos / persona / día</span><span class="val" id="v-con">15</span></div>
+      <input type="range" id="s-con" min="2" max="50" step="1" value="15">
 
-      <div class="ctrl-row"><span>Movilidad interprovincial</span><span class="val" id="v-mob">3 %</span></div>
-      <input type="range" id="s-mob" min="0.005" max="0.15" step="0.005" value="0.03">
+      <div class="ctrl-row"><span>Movilidad internacional</span><span class="val" id="v-mob">8 %</span></div>
+      <input type="range" id="s-mob" min="0.01" max="0.50" step="0.01" value="0.08">
+
+      <div class="ctrl-row"><span>🎲 Semilla PRNG</span><span class="val" id="v-seed">42</span></div>
+      <div style="display:flex;gap:5px;align-items:center;margin-top:2px">
+        <input type="number" id="s-seed" value="42" style="flex:1;background:#0f1f3d;border:1px solid #1e3a5f;border-radius:6px;color:#93c5fd;padding:4px 6px;font-family:monospace;font-size:11px">
+        <button id="btnRandSeed" type="button" style="background:#172554;border:1px solid #3b82f6;color:#93c5fd;border-radius:6px;padding:4px 8px;font-size:11px;cursor:pointer">🎲 Nueva</button>
+      </div>
+      <label style="display:flex;align-items:center;gap:6px;font-size:10.5px;color:#94a3b8;margin-top:4px;cursor:pointer">
+        <input type="checkbox" id="chkAutoSeed" checked style="accent-color:#3b82f6"> Nueva semilla en cada simulación
+      </label>
     </div>
 
     <div>
       <div class="sec">
-        <span>4 · Distribución poblacional por edades</span>
+        <span>4 · Distribución por edades</span>
         <span id="ageSum" style="font-family:monospace;color:#22c55e">100%</span>
       </div>
       <div class="age-box">
-        <!-- 0 a 19 años -->
         <div class="age-row">
-          <div class="age-header">
-            <span>🧒 0-19 años</span>
-            <b id="v-age-0" style="color:#93c5fd">35%</b>
-          </div>
+          <div class="age-header"><span>🧒 0-19 años</span><b id="v-age-0" style="color:#93c5fd">35%</b></div>
           <input type="range" class="age-slider" data-idx="0" min="0" max="100" value="35">
         </div>
-
-        <!-- 20 a 39 años -->
         <div class="age-row">
-          <div class="age-header">
-            <span>🧑 20-39 años</span>
-            <b id="v-age-1" style="color:#93c5fd">32%</b>
-          </div>
+          <div class="age-header"><span>🧑 20-39 años</span><b id="v-age-1" style="color:#93c5fd">32%</b></div>
           <input type="range" class="age-slider" data-idx="1" min="0" max="100" value="32">
         </div>
-
-        <!-- 40 a 59 años -->
         <div class="age-row">
-          <div class="age-header">
-            <span>👨 40-59 años</span>
-            <b id="v-age-2" style="color:#93c5fd">21%</b>
-          </div>
+          <div class="age-header"><span>👨 40-59 años</span><b id="v-age-2" style="color:#93c5fd">21%</b></div>
           <input type="range" class="age-slider" data-idx="2" min="0" max="100" value="21">
         </div>
-
-        <!-- 60+ años -->
         <div class="age-row" style="margin-bottom:0">
-          <div class="age-header">
-            <span>👴 60+ años</span>
-            <b id="v-age-3" style="color:#93c5fd">12%</b>
-          </div>
+          <div class="age-header"><span>👴 60+ años</span><b id="v-age-3" style="color:#93c5fd">12%</b></div>
           <input type="range" class="age-slider" data-idx="3" min="0" max="100" value="12">
         </div>
       </div>
@@ -186,17 +178,22 @@ canvas#map{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
         <option value="net">Local · proceso único</option>
         <option value="mpi">Clúster · Master + Worker 1 + Worker 2 (MPI)</option>
       </select>
-      <div class="exec-note" id="execNote">Un solo proceso simula los 11 municipios.</div>
+      <div class="exec-note" id="execNote">Un solo proceso simula los 111 países.</div>
     </div>
 
     <button class="btn-run" id="btnRun">▶ Simular</button>
     <div class="status" id="status">Ajusta los parámetros y pulsa <b>Simular</b>.</div>
 
-    <div class="disclaimer">⚠️ Herramienta académica. Parámetros históricos y clínicos calibrados.</div>
+    <div class="disclaimer">⚠️ Herramienta académica. Parámetros epidemiológicos calibrados con datos OMS/CDC.</div>
   </aside>
 
   <div class="map-side">
-    <div class="canvas-wrap">
+    <div class="canvas-wrap" id="canvasWrap">
+      <div class="zoom-controls">
+        <button id="btnZoomIn" title="Acercar (rueda arriba)">➕</button>
+        <button id="btnZoomOut" title="Alejar (rueda abajo)">➖</button>
+        <button id="btnZoomReset" title="Restablecer vista (100%)">↺</button>
+      </div>
       <canvas id="map"></canvas>
     </div>
 
@@ -226,8 +223,8 @@ canvas#map{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
       <span><span class="ld" style="background:#09090b;border:1px solid #e2e8f0"></span>Fallecido</span>
       <span><span class="ld" style="background:#fbbf24;border:1px solid #050a16"></span>Salto interno (mismo worker)</span>
       <span><span class="ld" style="background:#22d3ee;border:1px solid #050a16"></span>Mensaje MPI (cruza de worker)</span>
-      <span id="legendWorkers" style="display:none"><span class="sw" style="background:#fb923c"></span>Worker 1 <span class="sw" style="background:#f472b6;margin-left:6px"></span>Worker 2 (borde del municipio)</span>
-      <span style="margin-left:auto;font-size:11px;color:#64748b">Pasa el cursor sobre cada municipio para ver detalles</span>
+      <span id="legendWorkers" style="display:none"><span class="sw" style="background:#fb923c"></span>Worker 1 <span class="sw" style="background:#f472b6;margin-left:6px"></span>Worker 2 (borde del país)</span>
+      <span style="margin-left:auto;font-size:11px;color:#64748b">Pasa el cursor sobre cada país para ver detalles</span>
     </div>
   </div>
 </div>
@@ -243,7 +240,7 @@ canvas#map{display:block;image-rendering:pixelated;image-rendering:crisp-edges}
   <div class="tr" id="tt-wrow" style="display:none"><span style="color:#22d3ee">Lo simula</span><span id="tt-w"></span></div>
 </div>
 
-<script src="js/tarija_pixelmap.js"></script>
+<script src="js/mundo_pixelmap.js"></script>
 <script src="js/game2d.js"></script>
 </body>
 </html>
