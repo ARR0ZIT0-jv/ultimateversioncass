@@ -51,6 +51,13 @@ let currentFrame = null;
 let selectedEpi  = null;
 let isPlaying    = false;
 let playInterval = null;
+let playSpeedIndex = 1;
+const PLAY_SPEEDS = [
+  { label: '0.5x', delay: 240 },
+  { label: '1x',   delay: 120 },
+  { label: '2x',   delay: 60 },
+  { label: '4x',   delay: 30 }
+];
 let ageShares    = [35, 32, 21, 12];
 let clusterInfo  = null;
 let muniOwner    = null;
@@ -403,6 +410,18 @@ function render(frame) {
 
   drawSpreadLinks(ctx, frame);
 
+  // Contorno blanco del país cuya ventana está abierta
+  if (popId >= 0 && MUNI_CELLS[popId]) {
+    ctx.fillStyle = '#ffffff';
+    const t = Math.max(1, Math.floor(CELL / 4));
+    MUNI_CELLS[popId].forEach(([x, y]) => {
+      if (gridAt(x, y-1) !== popId) ctx.fillRect(x*CELL, y*CELL, CELL, t);
+      if (gridAt(x, y+1) !== popId) ctx.fillRect(x*CELL, (y+1)*CELL - t, CELL, t);
+      if (gridAt(x-1, y) !== popId) ctx.fillRect(x*CELL, y*CELL, t, CELL);
+      if (gridAt(x+1, y) !== popId) ctx.fillRect((x+1)*CELL - t, y*CELL, t, CELL);
+    });
+  }
+
   // Marcadores de ciudad y etiquetas
   const S = Math.max(1, Math.floor(CELL / 3));
   MUNIS.forEach(m => {
@@ -446,6 +465,7 @@ function setDay(d) {
   document.getElementById('sd').textContent = fmtN(D);
   updateClusterPanel(frame);
   render(frame);
+  updateCountryPopup(frame);
 }
 
 function fmtN(n) {
@@ -466,7 +486,11 @@ async function loadEpidemics() {
     list.forEach(epi => {
       const btn = document.createElement('button');
       btn.className = 'epi-btn';
-      btn.innerHTML = `<span class="ico">${epi.icono}</span><span class="lbl">${epi.nombre}</span><span class="r0">R₀ ≈ ${epi.r0}</span>`;
+      const climaPill = epi.clima_afinidad && epi.clima_afinidad !== 'global' 
+        ? `<span style="font-size:9px;background:#1e3a5f;color:#38bdf8;padding:1px 4px;border-radius:3px;margin-top:2px">🌍 ${epi.clima_afinidad}</span>` 
+        : '';
+      btn.innerHTML = `<span class="ico">${epi.icono}</span><span class="lbl">${epi.nombre}</span><span class="r0">R₀ ≈ ${epi.r0}</span>${climaPill}`;
+      btn.title = (epi.descripcion || '') + (epi.clima_desc ? ' · ' + epi.clima_desc : '');
       btn.onclick = () => {
         document.querySelectorAll('.epi-btn').forEach(b => b.classList.remove('sel'));
         btn.classList.add('sel');
@@ -530,21 +554,24 @@ async function runSim() {
   }
 
   const betaVal = parseFloat(document.getElementById('s-beta')?.value || selectedEpi.beta || 0.035);
+  const bypassRestrictions = document.getElementById('chkBypassRestrictions')?.checked || false;
 
   const payload = {
-    seed_node:      parseInt(document.getElementById('seedNode').value),
-    days:           parseInt(document.getElementById('s-days').value),
-    infected:       parseInt(document.getElementById('s-inf').value),
-    contacts:       parseInt(document.getElementById('s-con').value),
-    beta:           betaVal,
-    infectious_min: selectedEpi.infeccioso_min,
-    infectious_max: selectedEpi.infeccioso_max,
-    vaccination:    0.0,
-    mask:           parseFloat(document.getElementById('s-msk').value),
-    mobility:       parseFloat(document.getElementById('s-mob').value),
-    seed:           seedVal,
-    mode:           execMode,
-    threads:        execMode === 'mpi' ? 2 : 4
+    seed_node:            parseInt(document.getElementById('seedNode').value),
+    days:                 parseInt(document.getElementById('s-days').value),
+    infected:             parseInt(document.getElementById('s-inf').value),
+    contacts:             parseInt(document.getElementById('s-con').value),
+    beta:                 betaVal,
+    infectious_min:       selectedEpi.infeccioso_min,
+    infectious_max:       selectedEpi.infeccioso_max,
+    vaccination:          0.0,
+    mask:                 parseFloat(document.getElementById('s-msk').value),
+    mobility:             parseFloat(document.getElementById('s-mob').value),
+    seed:                 seedVal,
+    mode:                 execMode,
+    threads:              execMode === 'mpi' ? 2 : 4,
+    bypass_restrictions:  bypassRestrictions,
+    clima_afinidad:       selectedEpi.clima_afinidad || 'global'
   };
 
   try {
@@ -590,6 +617,24 @@ async function runSim() {
 }
 
 // ---- Reproducción -------------------------------------------
+function getPlayDelay() {
+  return PLAY_SPEEDS[playSpeedIndex]?.delay || 120;
+}
+
+function cyclePlaySpeed() {
+  playSpeedIndex = (playSpeedIndex + 1) % PLAY_SPEEDS.length;
+  const btn = document.getElementById('btnSpeed');
+  if (btn) btn.textContent = PLAY_SPEEDS[playSpeedIndex].label;
+  if (isPlaying) {
+    if (playInterval) clearInterval(playInterval);
+    playInterval = setInterval(() => {
+      let curr = parseInt(document.getElementById('daySlider').value);
+      if (curr >= frames.length - 1) { stopPlay(); return; }
+      setDay(curr + 1);
+    }, getPlayDelay());
+  }
+}
+
 function startPlay() {
   if (!frames || frames.length === 0) return;
   isPlaying = true;
@@ -599,7 +644,7 @@ function startPlay() {
     let curr = parseInt(document.getElementById('daySlider').value);
     if (curr >= frames.length - 1) { stopPlay(); return; }
     setDay(curr + 1);
-  }, 120);
+  }, getPlayDelay());
 }
 
 function stopPlay() {
@@ -660,6 +705,330 @@ function setupTooltip() {
     }
   });
   canvas.addEventListener('mouseleave', () => { tt.style.display = 'none'; });
+}
+
+// ---- Ventana emergente por país -----------------------------
+// Clic en un país -> ventana pequeña junto al clic con el país ampliado: cada celda del país es un
+// bloque de población que pasa de verde a rojo (infectado), azul (recuperado) o negro (fallecido) a
+// medida que avanzan los días. Incluye cifras, curva de infectados y de dónde le llegó el contagio.
+let popId = -1;
+let popLayout = null;
+let popCache = null;
+const CP_MAX = 300;                       // px máximos del lado mayor del país ampliado
+
+const $ = id => document.getElementById(id);
+
+// Si el país tiene subdivisiones (js/subdiv.js) la ventana muestra departamentos/estados/provincias
+function buildSubLayout(id, sd) {
+  const B = '0123456789abcdefghijklmnopqrstuvwxyz';
+  const sub = new Int16Array(sd.w * sd.h).fill(-1);
+  const cells = [];
+  sd.rows.forEach((r, y) => {
+    for (let x = 0; x < sd.w; x++) {
+      if (r[2 * x] === '.') continue;
+      sub[y * sd.w + x] = B.indexOf(r[2 * x]) * 36 + B.indexOf(r[2 * x + 1]);
+      cells.push([x, y]);
+    }
+  });
+  const scale = Math.max(3, Math.min(6, Math.floor(310 / Math.max(sd.w, sd.h))));
+  const rng = mulberry32(id * 7919 + 13);
+  const [cx, cy] = sd.city;
+  const order = cells
+    .map(([x, y]) => ({ x, y, k: Math.hypot(x + 0.5 - cx, y + 0.5 - cy) * (0.7 + rng() * 0.6) }))
+    .sort((a, b) => a.k - b.k);
+  return { id, sd, sub, w: sd.w, h: sd.h, scale, order, x0: 0, y0: 0, hover: -1, tally: null };
+}
+
+function buildPopLayout(id) {
+  const m = MUNIS[id];
+  if (typeof SUBDIV !== 'undefined' && SUBDIV[m.name]) return buildSubLayout(id, SUBDIV[m.name]);
+  const cells = MUNI_CELLS[id];
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  cells.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
+  const pad = 1;
+  const bw = x1 - x0 + 1 + 2 * pad, bh = y1 - y0 + 1 + 2 * pad;
+  const scale = Math.max(3, Math.min(36, Math.floor(CP_MAX / Math.max(bw, bh))));
+  const rng = mulberry32(id * 7919 + 13);
+  // las celdas se "infectan" desde la ciudad principal hacia afuera (con algo de ruido)
+  const order = cells
+    .map(([x, y]) => ({ x, y, k: Math.hypot(x - m.cx, y - m.cy) * (0.7 + rng() * 0.6) }))
+    .sort((a, b) => a.k - b.k);
+  return { id, x0: x0 - pad, y0: y0 - pad, w: bw, h: bh, scale, order };
+}
+
+// Cuántas celdas de cada estado (garantiza >=1 si existe al menos 1 persona en ese estado)
+function popCounts(n, nd) {
+  if (!nd) return { nI: 0, nD: 0, nR: 0 };
+  const s = nd[0], i = nd[1], r = nd[2], d = nd[4] || 0;
+  const tot = s + i + r + d || 1;
+  const q = v => v > 0 ? Math.max(1, Math.round(v / tot * n)) : 0;
+  let nI = q(i), nD = q(d), nR = q(r);
+  let over = nI + nD + nR - n;
+  for (const k of ['nR', 'nD', 'nI']) {           // si sobran, se recorta primero lo que más pesa
+    if (over <= 0) break;
+    const cur = { nI, nD, nR }[k], cut = Math.min(over, Math.max(0, cur - 1));
+    if (k === 'nR') nR -= cut; else if (k === 'nD') nD -= cut; else nI -= cut;
+    over -= cut;
+  }
+  return { nI, nD, nR };
+}
+
+function drawSubMap(frame) {
+  const L = popLayout, S = L.scale, w = L.w, h = L.h, cv = $('cpMap');
+  const W = w * S, H = h * S;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = '#0b1730'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#0e1d3b';
+  for (let y = 0; y < h; y++) for (let x = (y & 1); x < w; x += 2) g.fillRect(x * S, y * S, S, S);
+
+  const nd = frame ? frame.nodes[popId] : null;
+  const { nI, nD, nR } = popCounts(L.order.length, nd);
+  const st = new Int8Array(w * h).fill(-1);                       // 0 sano, 1 infectado, 2 recuperado, 3 fallecido
+  const tally = L.sd.names.map(() => [0, 0, 0, 0]);
+  L.order.forEach((c, idx) => {
+    const s = !nd ? 0 : idx < nI ? 1 : idx < nI + nD ? 3 : idx < nI + nD + nR ? 2 : 0;
+    st[c.y * w + c.x] = s; tally[L.sub[c.y * w + c.x]][s]++;
+  });
+  L.tally = tally;
+  const COL = [C_S, C_I, C_R, C_D];
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h) ? -1 : L.sub[y * w + x];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const s = st[y * w + x];
+    if (s < 0) continue;
+    if (s === 3) { g.fillStyle = '#e2e8f0'; g.fillRect(x * S, y * S, S, S); g.fillStyle = C_D; g.fillRect(x * S + 1, y * S + 1, S - 2, S - 2); }
+    else { g.fillStyle = COL[s]; g.fillRect(x * S, y * S, S, S); }
+  }
+  // límites: línea entre subdivisiones (derecha/abajo) y borde exterior del país
+  g.fillStyle = '#050a16';
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const a = at(x, y); if (a < 0) continue;
+    if (at(x + 1, y) !== a) g.fillRect((x + 1) * S - 1, y * S, 1, S);
+    if (at(x, y + 1) !== a) g.fillRect(x * S, (y + 1) * S - 1, S, 1);
+    if (at(x - 1, y) < 0) g.fillRect(x * S, y * S, 1, S);
+    if (at(x, y - 1) < 0) g.fillRect(x * S, y * S, S, 1);
+  }
+  // subdivisión bajo el cursor: contorno blanco
+  if (L.hover >= 0) {
+    g.fillStyle = '#ffffff';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      if (at(x, y) !== L.hover) continue;
+      if (at(x + 1, y) !== L.hover) g.fillRect((x + 1) * S - 1, y * S, 1, S);
+      if (at(x - 1, y) !== L.hover) g.fillRect(x * S, y * S, 1, S);
+      if (at(x, y + 1) !== L.hover) g.fillRect(x * S, (y + 1) * S - 1, S, 1);
+      if (at(x, y - 1) !== L.hover) g.fillRect(x * S, y * S, S, 1);
+    }
+  }
+  // ciudad principal (de donde parte el contagio)
+  const [cx, cy] = L.sd.city, q = Math.max(2, Math.floor(S / 2)), X = cx * S, Y = cy * S;
+  g.fillStyle = '#050a16'; g.fillRect(X - q - 1, Y - q - 1, 2 * q + 2, 2 * q + 2);
+  g.fillStyle = '#ffffff'; g.fillRect(X - q, Y - q, 2 * q, 2 * q);
+  g.fillStyle = '#facc15'; g.fillRect(X - q + 1, Y - q + 1, Math.max(1, 2 * q - 2), Math.max(1, 2 * q - 2));
+}
+
+function updateSubHover() {
+  const L = popLayout, el = $('cpHover');
+  if (!L || !L.sd) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  const note = `<small>${L.sd.names.length} ${L.sd.kind} · reparto visual de los totales del país · ` +
+               (L.sd.src === 'ne' ? 'límites de Natural Earth' : 'límites aproximados') +
+               (L.sd.note ? ' · ' + L.sd.note : '') + `</small>`;
+  if (L.hover < 0 || !L.tally) { el.innerHTML = `Pasa el cursor sobre un mapa para ver cada subdivisión (ciudad principal: ${L.sd.cityName}).` + note; return; }
+  const t = L.tally[L.hover], n = t[0] + t[1] + t[2] + t[3] || 1, p = v => Math.round(v / n * 100) + '%';
+  el.innerHTML = `<b>${L.sd.names[L.hover]}</b> · infect. ${p(t[1])} · recup. ${p(t[2])} · fallec. ${p(t[3])} · sanos ${p(t[0])}` + note;
+}
+
+function drawPopMap(frame) {
+  if (popLayout.sd) return drawSubMap(frame);
+  const L = popLayout, S = L.scale, cv = $('cpMap');
+  const W = L.w * S, H = L.h * S;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = '#0b1730'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#0e1d3b';
+  for (let y = 0; y < L.h; y++) for (let x = (y & 1); x < L.w; x += 2) g.fillRect(x * S, y * S, S, S);
+
+  // países vecinos, atenuados (contexto)
+  g.fillStyle = '#17274a';
+  for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+    const id = gridAt(L.x0 + x, L.y0 + y);
+    if (id >= 0 && id !== popId) g.fillRect(x * S, y * S, S, S);
+  }
+  // sombra del país
+  g.fillStyle = '#050a16';
+  L.order.forEach(c => g.fillRect((c.x - L.x0 + 1) * S, (c.y - L.y0 + 1) * S, S, S));
+
+  const nd = frame ? frame.nodes[popId] : null;
+  const { nI, nD, nR } = popCounts(L.order.length, nd);
+  const gap = S >= 12 ? 2 : 1;
+  L.order.forEach((c, idx) => {
+    const px = (c.x - L.x0) * S, py = (c.y - L.y0) * S;
+    let col = C_S;
+    if (nd) col = idx < nI ? C_I : idx < nI + nD ? C_D : idx < nI + nD + nR ? C_R : C_S;
+    g.fillStyle = col === C_D ? '#e2e8f0' : '#050a16';       // marco: oscuro, o claro para fallecidos
+    g.fillRect(px, py, S, S);
+    g.fillStyle = col;
+    g.fillRect(px + gap, py + gap, S - 2 * gap, S - 2 * gap);
+  });
+
+  // ciudad principal
+  const m = MUNIS[popId];
+  const cx = (m.cx - L.x0) * S, cy = (m.cy - L.y0) * S, q = Math.max(2, Math.floor(S / 3));
+  g.fillStyle = '#050a16'; g.fillRect(cx + S / 2 - q - 1, cy + S / 2 - q - 1, 2 * q + 2, 2 * q + 2);
+  g.fillStyle = '#ffffff'; g.fillRect(cx + S / 2 - q, cy + S / 2 - q, 2 * q, 2 * q);
+  g.fillStyle = '#facc15'; g.fillRect(cx + S / 2 - q + 1, cy + S / 2 - q + 1, Math.max(1, 2 * q - 2), Math.max(1, 2 * q - 2));
+}
+
+function drawPopChart(frame) {
+  const cv = $('cpChart'), g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#081020'; g.fillRect(0, 0, W, H);
+  if (!frames || !frames.length) {
+    const l = getLabel('SIMULA PARA VER LA CURVA', '#64748b', 1);
+    g.drawImage(l, 8, H / 2 - l.height / 2);
+    return;
+  }
+  const ser = frames.map(f => (f.nodes[popId] ? f.nodes[popId][1] : 0));
+  const mx = Math.max(1, ...ser);
+  const n = frames.length, x = i => 4 + (W - 8) * (n > 1 ? i / (n - 1) : 0), y = v => H - 6 - (H - 22) * v / mx;
+  g.strokeStyle = '#1e3a5f'; g.lineWidth = 1;
+  g.beginPath(); g.moveTo(4, H - 5.5); g.lineTo(W - 4, H - 5.5); g.stroke();
+  g.beginPath(); g.moveTo(x(0), H - 6);
+  ser.forEach((v, i) => g.lineTo(x(i), y(v)));
+  g.lineTo(x(n - 1), H - 6); g.closePath();
+  g.fillStyle = 'rgba(239,68,68,0.28)'; g.fill();
+  g.beginPath(); ser.forEach((v, i) => i ? g.lineTo(x(i), y(v)) : g.moveTo(x(i), y(v)));
+  g.strokeStyle = C_I; g.lineWidth = 2; g.stroke();
+  const pk = ser.indexOf(mx);
+  if (mx > 1) { g.fillStyle = '#fbbf24'; g.fillRect(x(pk) - 2, y(mx) - 2, 5, 5); }
+  if (frame) {                                         // día actual
+    const cx = x(Math.min(frame.day, n - 1));
+    g.fillStyle = '#e2e8f0'; g.fillRect(Math.round(cx), 4, 1, H - 9);
+  }
+  const lab = getLabel('PICO ' + fmtN(mx) + ' DIA ' + pk, '#fca5a5', 1);
+  g.drawImage(lab, 6, 0);
+}
+
+// De dónde le llegó el contagio y cuándo: foco inicial, o el primer salto que lo infectó
+function popArrival() {
+  if (!frames) return null;
+  if (popCache && popCache.frames === frames && popCache.id === popId) return popCache.info;
+  let info = { day: null, from: null };
+  for (let d = 0; d < frames.length; d++) {
+    const nd = frames[d].nodes[popId];
+    if (nd && (nd[1] > 0 || nd[2] > 0)) {
+      info.day = d;
+      const ln = (frames[d].links || []).find(l => l[1] === popId);
+      if (ln && MUNIS[ln[0]]) info.from = MUNIS[ln[0]].name;
+      break;
+    }
+  }
+  popCache = { frames, id: popId, info };
+  return info;
+}
+
+function updateCountryPopup(frame) {
+  if (popId < 0 || !popLayout) return;
+  const m = MUNIS[popId];
+  const nd = frame ? frame.nodes[popId] : null;
+  drawPopMap(frame);
+  drawPopChart(frame);
+
+  const mpi = clusterInfo && clusterInfo.mode === 'mpi' && muniOwner && muniOwner[popId];
+  const wc = mpi ? W_COL[muniOwner[popId]] : '#3b82f6';
+  $('cpop').style.setProperty('--c', wc);
+  $('cpName').textContent = m.name;
+  $('cpSub').textContent = m.prov + (popLayout.sd ? ' · ' + popLayout.sd.names.length + ' ' + popLayout.sd.kind : '') + (mpi ? ' · ' + W_NAME[muniOwner[popId]] : '');
+  updateSubHover();
+
+  if (!nd) {
+    ['cpS', 'cpI', 'cpR', 'cpD'].forEach(id => $(id).textContent = '—');
+    $('cpPct').textContent = '—'; $('cpBar').innerHTML = '';
+    $('cpInfo').textContent = 'Pulsa Simular: aquí verás cómo se infecta este país día a día.';
+    return;
+  }
+  const s = nd[0], i = nd[1], r = nd[2], d = nd[4] || 0, tot = s + i + r + d || 1;
+  $('cpS').textContent = s.toLocaleString(); $('cpI').textContent = i.toLocaleString();
+  $('cpR').textContent = r.toLocaleString(); $('cpD').textContent = d.toLocaleString();
+  $('cpPct').textContent = (i / tot * 100).toFixed(2) + ' % infectado · ' + nd[3].toLocaleString() + ' nuevos hoy';
+  const w = v => (v / tot * 100).toFixed(2) + '%';
+  $('cpBar').innerHTML = `<i style="width:${w(i)};background:${C_I}"></i><i style="width:${w(d)};background:#e2e8f0"></i>` +
+                         `<i style="width:${w(r)};background:${C_R}"></i><i style="width:${w(s)};background:${C_S}"></i>`;
+  const a = popArrival();
+  let txt;
+  if (!a || a.day === null) txt = 'La epidemia aún no llega a este país en toda la simulación.';
+  else if (a.day === 0) txt = 'Foco inicial del brote (día 0).';
+  else txt = `Primer contagio el día ${a.day}` + (a.from ? ` · llegó por un salto desde ${a.from}.` : '.');
+  if (a && a.day !== null && frame.day < a.day) txt = `Aún sano: el primer contagio llega el día ${a.day}` + (a.from ? ` desde ${a.from}.` : '.');
+  $('cpInfo').textContent = txt;
+}
+
+function openCountryPopup(id, clientX, clientY) {
+  popId = id;
+  popLayout = buildPopLayout(id);
+  popCache = null;
+  const el = $('cpop');
+  el.style.display = 'block';
+  updateCountryPopup(currentFrame);
+  // junto al clic: a la derecha, o a la izquierda si no cabe
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let left = clientX + 28;
+  if (left + w > window.innerWidth - 8) left = clientX - w - 28;
+  left = Math.max(8, left);
+  const top = Math.max(8, Math.min(window.innerHeight - h - 8, clientY - 60));
+  el.style.left = left + 'px'; el.style.top = top + 'px';
+  render(currentFrame);
+}
+
+function closeCountryPopup() {
+  popId = -1; popLayout = null;
+  $('cpop').style.display = 'none';
+  render(currentFrame);
+}
+
+function setupCountryPopup() {
+  const canvas = $('map'), el = $('cpop');
+  let down = null;
+  canvas.addEventListener('mousedown', e => { if (e.button === 0) down = [e.clientX, e.clientY]; });
+  canvas.addEventListener('mouseup', e => {
+    if (!down || e.button !== 0) return;
+    const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]);
+    down = null;
+    if (moved > 5) return;                                   // fue un arrastre del mapa, no un clic
+    const rect = canvas.getBoundingClientRect();
+    const cx = Math.floor((e.clientX - rect.left) / rect.width * PIX_W);
+    const cy = Math.floor((e.clientY - rect.top) / rect.height * PIX_H);
+    const id = gridAt(cx, cy);
+    if (id >= 0) openCountryPopup(id, e.clientX, e.clientY);
+    else if (popId >= 0) closeCountryPopup();
+  });
+  const cpm = $('cpMap');
+  const setHover = h => { if (popLayout && popLayout.sd && popLayout.hover !== h) { popLayout.hover = h; updateCountryPopup(currentFrame); } };
+  cpm.addEventListener('mousemove', e => {
+    if (!popLayout || !popLayout.sd) return;
+    const r = cpm.getBoundingClientRect();
+    const x = Math.floor((e.clientX - r.left) / r.width * popLayout.w), y = Math.floor((e.clientY - r.top) / r.height * popLayout.h);
+    setHover(x < 0 || y < 0 || x >= popLayout.w || y >= popLayout.h ? -1 : popLayout.sub[y * popLayout.w + x]);
+  });
+  cpm.addEventListener('mouseleave', () => setHover(-1));
+  $('cpClose').addEventListener('click', closeCountryPopup);
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && popId >= 0) closeCountryPopup(); });
+  // mover la ventana arrastrando la cabecera
+  let drag = null;
+  $('cpHead').addEventListener('mousedown', e => {
+    if (e.target.id === 'cpClose') return;
+    drag = [e.clientX - el.offsetLeft, e.clientY - el.offsetTop];
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => {
+    if (!drag) return;
+    el.style.left = Math.max(0, Math.min(window.innerWidth - 60, e.clientX - drag[0])) + 'px';
+    el.style.top = Math.max(0, Math.min(window.innerHeight - 40, e.clientY - drag[1])) + 'px';
+  });
+  window.addEventListener('mouseup', () => { drag = null; });
 }
 
 // ---- Panel de clúster ---------------------------------------
@@ -872,6 +1241,7 @@ function setupControls() {
   });
   document.getElementById('btnRun').addEventListener('click', runSim);
   document.getElementById('btnPlay').addEventListener('click', togglePlay);
+  document.getElementById('btnSpeed')?.addEventListener('click', cyclePlaySpeed);
 
   setupAgeSliders();
   setupExecSelector();
@@ -1008,5 +1378,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   setupControls();
   setupTooltip();
   setupCanvas();
+  setupCountryPopup();
   await Promise.all([loadEpidemics(), loadMunis()]);
 });

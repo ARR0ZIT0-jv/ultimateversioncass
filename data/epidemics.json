@@ -6,17 +6,19 @@
       "nombre": "COVID-19",
       "icono": "🦠",
       "color": "#ef4444",
-      "r0": 1.7,
+      "r0": 2.8,
       "infeccioso_min": 5,
-      "infeccioso_max": 8,
-      "contactos": 10,
-      "descripcion": "Pandemia 2020. Transmisión respiratoria por aerosoles. Mayor gravedad en mayores de 60 años.",
-      "beta": 0.026,
+      "infeccioso_max": 10,
+      "contactos": 12,
+      "clima_afinidad": "global",
+      "clima_desc": "Altamente transmisible por aerosoles en interiores. Mayor supervivencia viral en climas templados/fríos.",
+      "descripcion": "Pandemia 2020. Transmisión aérea por aerosoles. Mayor gravedad y letalidad en adultos mayores.",
+      "beta": 0.038,
       "mortalidad_por_edad": {
         "0_19": 0.0005,
-        "20_39": 0.003,
-        "40_59": 0.025,
-        "60_mas": 0.095
+        "20_39": 0.002,
+        "40_59": 0.015,
+        "60_mas": 0.085
       }
     },
     {
@@ -24,17 +26,19 @@
       "nombre": "Gripe Española (1918)",
       "icono": "💀",
       "color": "#dc2626",
-      "r0": 2.0,
+      "r0": 2.5,
       "infeccioso_min": 4,
-      "infeccioso_max": 7,
-      "contactos": 10,
-      "descripcion": "Gripe H1N1 de 1918. Gran mortalidad por tormenta de citocinas afectando a adultos jóvenes.",
-      "beta": 0.035,
+      "infeccioso_max": 8,
+      "contactos": 14,
+      "clima_afinidad": "frio_templado",
+      "clima_desc": "Virus influenza H1N1: alta estabilidad y mayor tasa de ataque en invierno y climas fríos y templados.",
+      "descripcion": "Gripe H1N1 de 1918. Gran mortalidad por tormenta de citocinas afectando severamente a adultos jóvenes.",
+      "beta": 0.045,
       "mortalidad_por_edad": {
         "0_19": 0.025,
-        "20_39": 0.075,
-        "40_59": 0.045,
-        "60_mas": 0.090
+        "20_39": 0.085,
+        "40_59": 0.050,
+        "60_mas": 0.095
       }
     },
     {
@@ -42,17 +46,19 @@
       "nombre": "Peste Negra (Y. pestis)",
       "icono": "🐀",
       "color": "#111827",
-      "r0": 1.8,
+      "r0": 2.2,
       "infeccioso_min": 3,
       "infeccioso_max": 6,
-      "contactos": 10,
-      "descripcion": "Pandemia medieval devastadora (pulgas y neumónica). Letalidad catastrófica sin antibióticos.",
-      "beta": 0.038,
+      "contactos": 8,
+      "clima_afinidad": "templado",
+      "clima_desc": "Dependiente del ciclo de pulgas Xenopsylla cheopis y roedores. Inactiva en frío extremo bajo cero; óptima en 15°C a 28°C.",
+      "descripcion": "Pandemia medieval devastadora (pulgas y forma neumónica). Letalidad catastrófica (50-70%) sin antibióticos.",
+      "beta": 0.048,
       "mortalidad_por_edad": {
-        "0_19": 0.50,
-        "20_39": 0.45,
-        "40_59": 0.55,
-        "60_mas": 0.70
+        "0_19": 0.55,
+        "20_39": 0.50,
+        "40_59": 0.60,
+        "60_mas": 0.75
       }
     },
     {
@@ -60,17 +66,19 @@
       "nombre": "Ébola (África Occidental)",
       "icono": "🩸",
       "color": "#b91c1c",
-      "r0": 1.5,
+      "r0": 1.7,
       "infeccioso_min": 6,
-      "infeccioso_max": 10,
-      "contactos": 6,
-      "descripcion": "Fiebre hemorrágica transmitida por fluidos corporales directos. Letalidad extrema (~50%).",
-      "beta": 0.032,
+      "infeccioso_max": 12,
+      "contactos": 5,
+      "clima_afinidad": "tropical",
+      "clima_desc": "Enfermedad zoonótica selvática tropical. Requiere contacto directo con fluidos; transmisión limitada fuera de zonas cálidas y húmedas.",
+      "descripcion": "Fiebre hemorrágica severa. Transmisión por fluidos corporales directos. Letalidad extremadamente alta (~50-60%).",
+      "beta": 0.042,
       "mortalidad_por_edad": {
         "0_19": 0.45,
-        "20_39": 0.40,
-        "40_59": 0.52,
-        "60_mas": 0.68
+        "20_39": 0.48,
+        "40_59": 0.58,
+        "60_mas": 0.70
       }
     },
     {
@@ -81,14 +89,16 @@
       "r0": 1.3,
       "infeccioso_min": 3,
       "infeccioso_max": 5,
-      "contactos": 10,
-      "descripcion": "Gripe común estacional. Período corto (3-5 días). Cuadro leve en personas sanas.",
-      "beta": 0.024,
+      "contactos": 12,
+      "clima_afinidad": "frio_templado",
+      "clima_desc": "Patrón estacional muy marcado: se propaga con gran facilidad con baja humedad y frío (invierno).",
+      "descripcion": "Gripe estacional común. Cuadro autolimitado y leve en sanos, riesgo en ancianos y niños pequeños.",
+      "beta": 0.026,
       "mortalidad_por_edad": {
-        "0_19": 0.0004,
-        "20_39": 0.0008,
-        "40_59": 0.003,
-        "60_mas": 0.018
+        "0_19": 0.0003,
+        "20_39": 0.0006,
+        "40_59": 0.0025,
+        "60_mas": 0.015
       }
     },
     {
@@ -96,35 +106,39 @@
       "nombre": "Cólera (V. cholerae)",
       "icono": "💧",
       "color": "#0284c7",
-      "r0": 1.6,
-      "infeccioso_min": 3,
-      "infeccioso_max": 6,
+      "r0": 1.9,
+      "infeccioso_min": 2,
+      "infeccioso_max": 5,
       "contactos": 8,
-      "descripcion": "Gastroenteritis aguda severa transmitida por agua/alimentos contaminados. Deshidratación rápida.",
-      "beta": 0.030,
+      "clima_afinidad": "tropical_calido",
+      "clima_desc": "La bacteria prolifera activamente en aguas cálidas y con lluvias/inundaciones. Inhibida en climas gélidos.",
+      "descripcion": "Gastroenteritis aguda severa transmitida por agua/alimentos contaminados. Deshidratación severa en horas.",
+      "beta": 0.038,
       "mortalidad_por_edad": {
-        "0_19": 0.08,
+        "0_19": 0.09,
         "20_39": 0.03,
         "40_59": 0.05,
-        "60_mas": 0.15
+        "60_mas": 0.16
       }
     },
     {
       "id": "dengue",
-      "nombre": "Dengue (Epidemia Chaco)",
+      "nombre": "Dengue (Vector Aedes)",
       "icono": "🦟",
       "color": "#e11d48",
-      "r0": 1.5,
+      "r0": 2.1,
       "infeccioso_min": 4,
-      "infeccioso_max": 7,
-      "contactos": 10,
-      "descripcion": "Transmitido por mosquitos Aedes en Yacuiba, Bermejo y Villamontes. Riesgo de dengue hemorrágico.",
-      "beta": 0.025,
+      "infeccioso_max": 8,
+      "contactos": 12,
+      "clima_afinidad": "tropical",
+      "clima_desc": "Incapaz de reproducirse o transmitir en frío (<15°C, como Rusia o Groenlandia). Óptimo absoluto en zonas tropicales y subtropicales cálidas.",
+      "descripcion": "Transmitido por el mosquito Aedes aegypti. No hay transmisión en zonas con temperaturas bajo cero.",
+      "beta": 0.040,
       "mortalidad_por_edad": {
-        "0_19": 0.0025,
+        "0_19": 0.003,
         "20_39": 0.0015,
-        "40_59": 0.005,
-        "60_mas": 0.028
+        "40_59": 0.006,
+        "60_mas": 0.035
       }
     },
     {
@@ -132,17 +146,19 @@
       "nombre": "Viruela (Histórica)",
       "icono": "🌑",
       "color": "#78350f",
-      "r0": 3.5,
+      "r0": 4.5,
       "infeccioso_min": 10,
-      "infeccioso_max": 14,
-      "contactos": 8,
-      "descripcion": "Viruela mayor clásica antes de ser erradicada en 1980. Alta contagiosidad y cicatrices desfigurantes.",
-      "beta": 0.036,
+      "infeccioso_max": 16,
+      "contactos": 10,
+      "clima_afinidad": "global",
+      "clima_desc": "Gran resistencia ambiental del virus Variola en costras y ropa; eficaz en prácticamente cualquier clima y latitud.",
+      "descripcion": "Viruela mayor clásica erradicada en 1980. Enorme contagiosidad y letalidad media de ~30% con graves secuelas.",
+      "beta": 0.055,
       "mortalidad_por_edad": {
-        "0_19": 0.35,
-        "20_39": 0.25,
-        "40_59": 0.30,
-        "60_mas": 0.45
+        "0_19": 0.38,
+        "20_39": 0.26,
+        "40_59": 0.32,
+        "60_mas": 0.48
       }
     }
   ]

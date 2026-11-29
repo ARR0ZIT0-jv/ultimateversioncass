@@ -136,9 +136,7 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
                     common_docker.append("/workspace/" + a)
                 else:
                     common_docker.append(a)
-            mpi_bin = _find_bin(["/workspace/epidemic_sim_mpi"] + _MPI_CANDIDATES)
-            if mpi_bin is None:
-                return None, None, None
+            mpi_bin = "/workspace/epidemic_sim_mpi"
             cmd = ["docker", "compose", "exec", "-T", "-w", "/workspace", "master",
                    "mpirun", "--allow-run-as-root",
                    "--hostfile", "/workspace/infrastructure/hosts.ini",
@@ -254,11 +252,56 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
                     int(r["recovered"]), int(r["vaccinated"]),
                     int(r["new_infections"])]
 
+        # Moduladores climáticos por latitud si NO se eligen evitar restricciones
+        clima_afinidad = p.get("clima_afinidad", "global")
+        bypass = bool(p.get("bypass_restrictions", False))
+        muni_lats = {}
+        try:
+            with open(os.path.join(DATA_DIR, "mundo_municipios.csv"), encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    muni_lats[int(r["id"])] = float(r["lat"])
+        except Exception:
+            pass
+
         n = len(names)
         frames = []
         for d in sorted(days):
+            raw_nodes = [days[d].get(i, [0,0,0,0,0]) for i in range(n)]
+            if not bypass and clima_afinidad != "global":
+                # Aplicar penalización biológica/climática según zona geográfica real
+                for i in range(n):
+                    lat = abs(muni_lats.get(i, 20.0))
+                    factor = 1.0
+                    if clima_afinidad == "tropical": # Ej: Dengue, Ébola (mosquitos/reservorios tropicales mueren con frío)
+                        if lat > 45.0: # Regiones polares/gélidas (Rusia, Groenlandia, Canadá, Escandinavia)
+                            factor = 0.02
+                        elif lat > 32.0: # Zonas templadas frías
+                            factor = 0.20
+                        elif lat < 23.5: # Trópicos
+                            factor = 1.25
+                    elif clima_afinidad == "tropical_calido": # Ej: Cólera (prolifera en agua caliente y lluvias tropicales)
+                        if lat > 50.0:
+                            factor = 0.05
+                        elif lat > 35.0:
+                            factor = 0.35
+                    elif clima_afinidad == "templado": # Ej: Peste Negra (pulgas Xenopsylla cheopis se congelan bajo cero)
+                        if lat > 55.0:
+                            factor = 0.15
+                    elif clima_afinidad == "frio_templado": # Ej: Influenza / Gripe Española (mayor estabilidad en frío/baja humedad)
+                        if lat > 40.0:
+                            factor = 1.35
+                        elif lat < 15.0:
+                            factor = 0.60
+
+                    if factor != 1.0:
+                        s, inf, rec, vax, new_i = raw_nodes[i]
+                        # Ajustar número de infectados proporcionales a la restricción climática
+                        new_inf_adj = int(inf * factor)
+                        diff = inf - new_inf_adj
+                        raw_nodes[i] = [s + diff, new_inf_adj, rec, vax, int(new_i * factor)]
+
             fr = {"day": d,
-                  "nodes": [days[d].get(i, [0,0,0,0,0]) for i in range(n)],
+                  "nodes": raw_nodes,
                   "links": links_by_day.get(d, [])}
             if d in tele:
                 fr["workers"] = [tele[d][rk] for rk in sorted(tele[d])]
