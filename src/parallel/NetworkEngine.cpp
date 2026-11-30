@@ -54,10 +54,24 @@ void NetworkEngine::build_mobility() {
         }
         for (size_t j = 0; j < n; ++j) P_[i][j] = (i == j) ? (1.0 - m) : (norm > 0 ? m * w[j] / norm : 0.0);
     }
+    climate_.assign(n, 1.0);
+    for (size_t b = 0; b < n; ++b) climate_[b] = climate_factor(config_.climate, base_[b].lat) * ((allowed_.empty() || allowed_[b]) ? 1.0 : 0.0);
     // poblacion presente en cada municipio j (residentes + visitantes), constante en el tiempo
     popmix_.assign(n, 0.0);
     for (size_t j = 0; j < n; ++j)
         for (size_t i = 0; i < n; ++i) popmix_[j] += P_[i][j] * static_cast<double>(base_[i].population);
+}
+
+void NetworkEngine::set_allowed_ids(const std::vector<int>& ids) {
+    allowed_.clear();
+    if (ids.empty()) return;
+    allowed_.assign(base_.size(), 0);
+    for (size_t b = 0; b < base_.size(); ++b)
+        if (std::find(ids.begin(), ids.end(), base_[b].id) != ids.end()) allowed_[b] = 1;
+}
+
+void NetworkEngine::set_allowed_mask(const std::vector<int8_t>& mask) {
+    allowed_ = (mask.size() == base_.size()) ? mask : std::vector<int8_t>{};
 }
 
 int NetworkEngine::owner_of(size_t g) const {
@@ -143,7 +157,7 @@ void NetworkEngine::phase_dynamics(const std::vector<uint64_t>& I_all) {
         const bool reached = node.I > 0 || node.R > 0;
         double hazard = 0.0;
         if (reached) for (size_t j = 0; j < B; ++j) hazard += P_[b][j] * prev_[r * B + j];
-        const double lambda = 1.0 - std::exp(-beta_eff * hazard);
+        const double lambda = 1.0 - std::exp(-beta_eff * climate_[b] * hazard);   // clima 1.0 => contagio original
         std::binomial_distribution<uint64_t> inf_dist(node.S, std::clamp(lambda, 0.0, 1.0));
         std::binomial_distribution<uint64_t> rec_dist(node.I, p_rec);
         const uint64_t new_inf = node.S > 0 ? inf_dist(*rngs_[g]) : 0;
@@ -173,7 +187,7 @@ void NetworkEngine::phase_draw_jumps(std::vector<SpreadEvent>& candidates) {
         for (size_t j = 0; j < B; ++j) {
             if (j == b) continue;
             const double u = std::uniform_real_distribution<double>(0.0, 1.0)(rng);
-            const double lam = P_[b][j] * static_cast<double>(src.I) * mask_mult * kImportEfficiency;
+            const double lam = P_[b][j] * static_cast<double>(src.I) * mask_mult * kImportEfficiency * climate_[j];
             const double p = 1.0 - std::exp(-lam);
             if (u < p) bucket[k].push_back({day_, static_cast<int>(g), static_cast<int>(r * B + j), 1});
         }

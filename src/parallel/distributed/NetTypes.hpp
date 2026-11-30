@@ -19,6 +19,9 @@ struct NetConfigMPI {
     int32_t seed_node;
     int32_t replicas;
     int32_t n_base;
+    int32_t climate;                  // ClimateProfile (0 = global)
+    int32_t has_allowed;              // 1 si hay alcance historico
+    int8_t allowed[kNetMaxBase];      // allowed[b] = 1 si el nodo base b esta dentro del alcance historico
     int8_t owner[kNetMaxBase];        // owner[b] = rank (1 o 2) que simula el municipio base b
     char nodes_path[256];
 };

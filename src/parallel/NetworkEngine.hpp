@@ -80,6 +80,13 @@ public:
     // Saltos ocurridos en el ultimo dia (solo los resueltos por este proceso).
     const std::vector<SpreadEvent>& events() const { return events_; }
     const std::vector<std::vector<double>>& mobility() const { return P_; }
+    // Alcance historico: solo los nodos listados (por id) pueden recibir/transmitir la epidemia; el resto queda
+    // con receptividad 0. Vacio = sin restriccion. Llamar DESPUES de load_nodes y ANTES de initialize.
+    void set_allowed_ids(const std::vector<int>& ids);
+    void set_allowed_mask(const std::vector<int8_t>& mask);      // por indice de nodo base (para MPI)
+    const std::vector<int8_t>& allowed_mask() const { return allowed_; }
+    // Receptividad por municipio base = clima x alcance historico (1 = normal, 0 = la enfermedad no puede prosperar alli).
+    const std::vector<double>& climate() const { return climate_; }
     // replicas == 1: una fila por municipio y dia. replicas > 1: suma de todas las replicas por municipio base.
     bool write_csv(const std::string& path, const std::vector<std::vector<NetNode>>& history) const;
 
@@ -90,6 +97,8 @@ private:
     std::vector<NetNode> base_;          // municipios base (R=1)
     std::vector<NetNode> nodes_;         // base_ repetidos `replicas_` veces
     std::vector<std::vector<double>> P_; // movilidad base (B x B)
+    std::vector<int8_t> allowed_;        // alcance historico por nodo base (vacio = todos)
+    std::vector<double> climate_;        // factor climatico por municipio base (depende solo de lat)
     std::vector<double> popmix_;         // sum_i P_ij * N_i  (constante)
     std::vector<int> owner_base_;
     std::vector<int> owned_;             // indices globales propios (ascendente)

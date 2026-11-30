@@ -4,6 +4,8 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <vector>
+#include "core/Climate.hpp"
 
 struct SimulationConfig {
     uint64_t population_size = 50000;
@@ -23,6 +25,10 @@ struct SimulationConfig {
     // Contactos esperados por persona y dia. Si es > 0 el radio de contacto se calcula a partir de la
     // densidad de cada region (ver apply_contact_model); si es 0 se usa contact_radius tal cual.
     float contacts_per_day = 0.0f;
+    // Afinidad climatica (solo modo net): modula la receptividad de cada nodo segun su latitud. Global = sin efecto.
+    ClimateProfile climate = ClimateProfile::Global;
+    // Alcance historico (solo modo net): ids de nodos donde la epidemia SI llego. Vacio = sin restriccion.
+    std::vector<int> allowed_ids;
     float space_width = 1.0f;
     float space_height = 1.0f;
     std::string output_file = "results/simulations/sequential_results.csv";

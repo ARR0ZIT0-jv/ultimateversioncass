@@ -22,6 +22,7 @@ void NetWorker::run() {
     sc.beta = cfg.beta; sc.gamma = cfg.gamma; sc.mobility_rate = cfg.mobility_rate;
     sc.vaccination_rate = cfg.vaccination_rate; sc.mask_usage_rate = cfg.mask_usage_rate;
     sc.mask_efficiency = cfg.mask_efficiency; sc.contacts_per_day = cfg.contacts_per_day;
+    sc.climate = static_cast<ClimateProfile>(cfg.climate);
     sc.num_days = cfg.num_days; sc.infectious_min = cfg.infectious_min; sc.infectious_max = cfg.infectious_max;
     if (sc.infectious_max < sc.infectious_min) sc.infectious_max = sc.infectious_min;
 
@@ -30,6 +31,7 @@ void NetWorker::run() {
         std::cerr << "[WORKER " << rank_ << "] no se pudo leer " << cfg.nodes_path << "\n";
         MPI_Abort(comm_, 2);
     }
+    if (cfg.has_allowed) eng.set_allowed_mask(std::vector<int8_t>(cfg.allowed, cfg.allowed + cfg.n_base));
     std::vector<int> owner(cfg.owner, cfg.owner + cfg.n_base);
     eng.initialize(cfg.seed_node, owner, rank_);
 

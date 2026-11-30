@@ -1,0 +1,29 @@
+replicas,carga_sintetica,config,procesos,hilos,particion,unidades_p,reps,mediana_total_ms,min_ms,max_ms,compute_ms,comm_ms,speedup,eficiencia_pct,peak_rss_kb,hardware
+1,no,Secuencial (T1),1,1,-,1,5,2.823,2.554,3.364,0.594,,1.0,100.0,13992,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1,no,OpenMP 2 hilos,1,2,-,2,5,2.963,2.841,3.076,0.796,,0.953,47.6,13992,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1,no,OpenMP 4 hilos,1,4,-,4,5,3.154,2.951,3.187,0.993,,0.895,22.4,13992,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1,no,MPI 3 proc (geo),3,1,geo,2,5,25.123,23.963,28.266,0.567,6.726,0.112,5.6,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1,no,"MPI 3 proc + OpenMP 2 (hibrido, geo)",3,2,geo,4,5,27.461,25.619,31.108,2.853,8.141,0.103,2.6,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1,no,MPI 3 proc (balanced),3,1,balanced,2,5,22.792,22.19,24.094,0.628,5.598,0.124,6.2,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1,no,"MPI 3 proc + OpenMP 2 (hibrido, balanced)",3,2,balanced,4,5,28.273,24.005,31.087,6.778,12.544,0.1,2.5,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+10,si,Secuencial (T1),1,1,-,1,5,5.943,5.626,6.409,2.973,,1.0,100.0,13992,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+10,si,OpenMP 2 hilos,1,2,-,2,5,5.144,4.751,6.146,2.314,,1.155,57.8,13992,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+10,si,OpenMP 4 hilos,1,4,-,4,5,5.569,5.179,5.922,2.292,,1.067,26.7,13992,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+10,si,MPI 3 proc (geo),3,1,geo,2,5,24.773,24.191,27.885,1.808,4.983,0.24,12.0,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+10,si,"MPI 3 proc + OpenMP 2 (hibrido, geo)",3,2,geo,4,5,27.528,25.2,33.63,2.638,6.782,0.216,5.4,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+10,si,MPI 3 proc (balanced),3,1,balanced,2,5,27.241,26.514,50.853,2.507,6.081,0.218,10.9,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+10,si,"MPI 3 proc + OpenMP 2 (hibrido, balanced)",3,2,balanced,4,5,31.788,29.822,39.056,13.612,18.95,0.187,4.7,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+100,si,Secuencial (T1),1,1,-,1,5,39.163,38.413,42.043,30.924,,1.0,100.0,17276,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+100,si,OpenMP 2 hilos,1,2,-,2,5,28.471,25.873,31.154,22.013,,1.376,68.8,17044,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+100,si,OpenMP 4 hilos,1,4,-,4,5,22.807,21.193,23.356,13.103,,1.717,42.9,17036,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+100,si,MPI 3 proc (geo),3,1,geo,2,5,51.012,50.165,53.71,20.939,12.115,0.768,38.4,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+100,si,"MPI 3 proc + OpenMP 2 (hibrido, geo)",3,2,geo,4,5,48.919,45.624,51.331,14.748,11.318,0.801,20.0,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+100,si,MPI 3 proc (balanced),3,1,balanced,2,5,59.85,54.726,61.94,28.594,25.156,0.654,32.7,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+100,si,"MPI 3 proc + OpenMP 2 (hibrido, balanced)",3,2,balanced,4,5,53.751,48.985,55.709,20.06,20.683,0.729,18.2,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1000,si,Secuencial (T1),1,1,-,1,5,478.609,458.236,481.571,378.116,,1.0,100.0,133660,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1000,si,OpenMP 2 hilos,1,2,-,2,5,299.334,292.542,322.498,212.802,,1.599,79.9,133704,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1000,si,OpenMP 4 hilos,1,4,-,4,5,225.31,218.596,231.694,135.271,,2.124,53.1,133740,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1000,si,MPI 3 proc (geo),3,1,geo,2,5,368.93,362.246,382.4,262.101,75.115,1.297,64.9,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1000,si,"MPI 3 proc + OpenMP 2 (hibrido, geo)",3,2,geo,4,5,262.523,252.36,278.648,159.41,48.449,1.823,45.6,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1000,si,MPI 3 proc (balanced),3,1,balanced,2,5,451.851,419.707,484.547,318.364,206.897,1.059,53.0,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles
+1000,si,"MPI 3 proc + OpenMP 2 (hibrido, balanced)",3,2,balanced,4,5,304.261,302.165,330.742,197.541,137.415,1.573,39.3,,AMD Ryzen 5 5600G with Radeon Graphics | 12 CPU visibles

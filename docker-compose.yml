@@ -43,7 +43,7 @@ services:
     networks:
       - epidemic-net
     ports:
-      - "8000:8000"
+      - "8089:8088"
       - "2220:22"
     depends_on:
       - worker1

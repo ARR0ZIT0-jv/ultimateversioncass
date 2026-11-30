@@ -1,5 +1,6 @@
 # Binarios compilados
 *.o
+*.d
 epidemic_sim
 epidemic_sim_mpi
 epidemic_sim_mpi_shim

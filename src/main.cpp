@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <memory>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <iomanip>
 #include <omp.h>
@@ -30,6 +31,8 @@ void print_help(const char* prog) {
               << "  --max-days <N>           Duracion maxima del periodo infeccioso (defecto: 20)\n"
               << "  --contacts <float>       Contactos esperados por persona/dia (0 = usar radio fijo)\n"
               << "  --nodes <csv>            (modo net) CSV de municipios\n"
+              << "  --climate <perfil>       (modo net) global|tropical|tropical_calido|templado|frio_templado\n"
+              << "  --allowed <id,id,...>    (modo net) alcance historico: solo estos nodos pueden infectarse\n"
               << "  --seed-node <id>         (modo net) municipio donde empieza el brote\n"
               << "  --replicas <R>           (modo net) clona la red R veces (carga SINTETICA para escalabilidad)\n"
               << "  --output <ruta>          Ruta archivo CSV de salida\n"
@@ -60,6 +63,15 @@ int main(int argc, char* argv[]) {
         else if (arg == "--min-days" && i + 1 < argc) { config.infectious_min = static_cast<uint16_t>(std::stoul(argv[++i])); }
         else if (arg == "--max-days" && i + 1 < argc) { config.infectious_max = static_cast<uint16_t>(std::stoul(argv[++i])); }
         else if (arg == "--contacts" && i + 1 < argc) { config.contacts_per_day = std::stof(argv[++i]); }
+        else if (arg == "--climate" && i + 1 < argc) {
+            if (!parse_climate(argv[++i], config.climate)) {
+                std::cerr << "[ERROR] --climate invalido: global|tropical|tropical_calido|templado|frio_templado\n"; return 1;
+            }
+        }
+        else if (arg == "--allowed" && i + 1 < argc) {
+            std::stringstream ss(argv[++i]); std::string tok;
+            while (std::getline(ss, tok, ',')) if (!tok.empty()) config.allowed_ids.push_back(std::stoi(tok));
+        }
         else if (arg == "--nodes" && i + 1 < argc) { nodes_path = argv[++i]; }
         else if (arg == "--seed-node" && i + 1 < argc) { seed_node = std::stoi(argv[++i]); }
         else if (arg == "--replicas" && i + 1 < argc) { replicas = std::max(1, std::stoi(argv[++i])); }
@@ -184,7 +196,11 @@ int main(int argc, char* argv[]) {
         Timer total_timer;
         NetworkEngine engine(config, threads, replicas);
         if (!engine.load_nodes(nodes_path)) return 1;
+        engine.set_allowed_ids(config.allowed_ids);
         engine.initialize(seed_node);
+        std::cout << "[CLIMA] {\"perfil\":\"" << climate_name(config.climate) << "\",\"factores\":[";
+        for (size_t b = 0; b < engine.climate().size(); ++b) std::cout << (b ? "," : "") << std::setprecision(4) << engine.climate()[b];
+        std::cout << "]}\n";
         std::vector<std::vector<NetNode>> history;
         history.push_back(engine.nodes());
         std::vector<SpreadEvent> links;

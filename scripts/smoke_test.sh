@@ -14,8 +14,8 @@ check "ejecuta programa OpenMP"   /tmp/omp_hello
 
 echo "== 2. OpenMPI =="
 if command -v mpicxx >/dev/null; then
-  check "mpicxx compila"          mpicxx -o /tmp/mpi_hello tests/smoke/mpi_hello.cpp
-  check "mpirun local (-np 2)"    mpirun --allow-run-as-root --oversubscribe -np 2 /tmp/mpi_hello
+  check "mpicxx compila"          mpicxx -o /workspace/tests/smoke/mpi_hello tests/smoke/mpi_hello.cpp
+  check "mpirun local (-np 2)"    mpirun --allow-run-as-root --oversubscribe -np 2 /workspace/tests/smoke/mpi_hello
 else echo "  [OMITIDO] mpicxx no esta instalado en este equipo"; fi
 
 echo "== 3. Red del cluster (solo dentro de los contenedores) =="
@@ -25,7 +25,7 @@ if getent hosts worker1 >/dev/null 2>&1; then
     check "ping a $h"               ping -c1 -W2 $h
     check "SSH sin contrasena a $h" ssh -o BatchMode=yes -o ConnectTimeout=3 $h hostname
   done
-  check "mpirun en 3 nodos"         mpirun --allow-run-as-root --hostfile infrastructure/hosts.ini -np 3 /tmp/mpi_hello
+  check "mpirun en 3 nodos"         mpirun --allow-run-as-root --hostfile infrastructure/hosts.ini -np 3 /workspace/tests/smoke/mpi_hello
   [ -s /tmp/smoke.out ] && sed 's/^/          /' /tmp/smoke.out
 else echo "  [OMITIDO] no se resuelve 'worker1': no estas dentro del cluster Docker"; fi
 

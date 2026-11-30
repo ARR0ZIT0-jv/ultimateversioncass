@@ -495,6 +495,7 @@ async function loadEpidemics() {
         document.querySelectorAll('.epi-btn').forEach(b => b.classList.remove('sel'));
         btn.classList.add('sel');
         selectedEpi = epi;
+        applyHistorical();
         const bInput = document.getElementById('s-beta');
         if (bInput && epi.beta) {
           bInput.value = epi.beta;
@@ -512,6 +513,23 @@ async function loadEpidemics() {
     document.getElementById('status').textContent = '❌ Error cargando epidemias.';
   }
 }
+
+// ---- Alcance histórico: nota y foco histórico -------------------
+function applyHistorical() {
+  const h = selectedEpi && selectedEpi.historico;
+  const note = document.getElementById('histNote');
+  const bypass = document.getElementById('chkBypassHistorical')?.checked || false;
+  if (note) {
+    note.textContent = !h ? '' :
+      `${h.periodo}. ` + (h.alcance ? `Por defecto solo puede infectar los ${h.alcance.length} países donde llegó históricamente. ` : 'Llegó a todo el mundo: no hay restricción. ') + (h.nota || '');
+  }
+  if (h && h.foco && !bypass) {            // el foco pasa al lugar histórico de origen (se puede cambiar a mano)
+    const m = MUNIS.find(x => x.name === h.foco);
+    const sel = document.getElementById('seedNode');
+    if (m && sel) sel.value = String(m.id);
+  }
+}
+document.addEventListener('change', e => { if (e.target && e.target.id === 'chkBypassHistorical') applyHistorical(); });
 
 // ---- Cargar países en selector de foco ----------------------
 async function loadMunis() {
@@ -571,6 +589,8 @@ async function runSim() {
     mode:                 execMode,
     threads:              execMode === 'mpi' ? 2 : 4,
     bypass_restrictions:  bypassRestrictions,
+    bypass_historical:    document.getElementById('chkBypassHistorical')?.checked || false,
+    epidemic_id:          selectedEpi.id,
     clima_afinidad:       selectedEpi.clima_afinidad || 'global'
   };
 
@@ -603,7 +623,7 @@ async function runSim() {
 
     document.getElementById('btnPlay').disabled = false;
     document.getElementById('peakInfo').textContent =
-      `Pico: ${fmtN(pk.peak_infected)} infectados (Día ${pk.peak_day}) · ${data.elapsed_ms.toFixed(0)} ms` + clusterTimeText();
+      `Pico: ${fmtN(pk.peak_infected)} infectados (Día ${pk.peak_day}) · ${data.elapsed_ms.toFixed(0)} ms` + clusterTimeText() + (data.warning ? ' · ⚠️ ' + data.warning : '');
     document.getElementById('status').textContent =
       `✅ Simulación completada: ${nDays} días (${selectedEpi.nombre} · Semilla #${seedVal}).`;
 
@@ -1380,4 +1400,5 @@ window.addEventListener('DOMContentLoaded', async () => {
   setupCanvas();
   setupCountryPopup();
   await Promise.all([loadEpidemics(), loadMunis()]);
+  applyHistorical();
 });

@@ -5,7 +5,9 @@
 #include "parallel/distributed/NetMaster.hpp"
 #include "parallel/distributed/NetWorker.hpp"
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
+#include <sstream>
 #include <string>
 
 int main(int argc, char* argv[]) {
@@ -30,7 +32,11 @@ int main(int argc, char* argv[]) {
     }
 
     SimulationConfig config;
-    int threads_per_worker = 2; // Por defecto 2 hilos OpenMP por Worker
+    int threads_per_worker = 2; // Por defecto 2 hilos OpenMP por Worker (o OMP_NUM_THREADS si esta definida)
+    if (const char* env = std::getenv("OMP_NUM_THREADS")) {
+        const int t = std::atoi(env);   // "--threads" en la linea de comandos tiene prioridad
+        if (t > 0) threads_per_worker = t;
+    }
 
     // Modo: "agents" (diseno original A/B con individuos) o "net" (red de municipios de Tarija).
     // Se lee en TODOS los ranks para que cada uno sepa que rol ejecutar.
@@ -61,6 +67,13 @@ int main(int argc, char* argv[]) {
             else if (arg == "--max-days" && i + 1 < argc) { config.infectious_max = static_cast<uint16_t>(std::stoul(argv[++i])); }
             else if (arg == "--contacts" && i + 1 < argc) { config.contacts_per_day = std::stof(argv[++i]); }
             else if (arg == "--threads" && i + 1 < argc) { threads_per_worker = std::stoi(argv[++i]); }
+            else if (arg == "--climate" && i + 1 < argc) {
+                if (!parse_climate(argv[++i], config.climate)) { std::cerr << "[ERROR] --climate invalido\n"; MPI_Abort(MPI_COMM_WORLD, 2); }
+            }
+            else if (arg == "--allowed" && i + 1 < argc) {
+                std::stringstream ss(argv[++i]); std::string tok;
+                while (std::getline(ss, tok, ',')) if (!tok.empty()) config.allowed_ids.push_back(std::stoi(tok));
+            }
             else if (arg == "--output" && i + 1 < argc) { config.output_file = argv[++i]; }
         }
     }

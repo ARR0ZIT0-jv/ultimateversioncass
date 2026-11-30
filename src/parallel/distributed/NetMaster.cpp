@@ -18,6 +18,7 @@ int NetMaster::run() {
     // 1) El Master carga la red solo para conocer municipios/particion y guardar el estado (no simula)
     NetworkEngine eng(config_, threads_, replicas_);
     if (!eng.load_nodes(nodes_path_)) { MPI_Abort(comm_, 2); return 2; }
+    eng.set_allowed_ids(config_.allowed_ids);
     const size_t B = eng.base_size();
     if (B > static_cast<size_t>(kNetMaxBase)) { std::cerr << "[ERROR] Demasiados municipios\n"; MPI_Abort(comm_, 2); return 2; }
     const std::vector<int> owner = make_partition(eng.base_nodes(), partition_);
@@ -29,6 +30,9 @@ int NetMaster::run() {
     cfg.mask_efficiency = config_.mask_efficiency; cfg.contacts_per_day = config_.contacts_per_day;
     cfg.num_days = config_.num_days; cfg.infectious_min = config_.infectious_min; cfg.infectious_max = config_.infectious_max;
     cfg.omp_threads = threads_; cfg.seed_node = seed_node_; cfg.replicas = replicas_; cfg.n_base = static_cast<int32_t>(B);
+    cfg.climate = static_cast<int32_t>(config_.climate);
+    cfg.has_allowed = eng.allowed_mask().empty() ? 0 : 1;
+    for (size_t b = 0; b < B && cfg.has_allowed; ++b) cfg.allowed[b] = eng.allowed_mask()[b];
     for (size_t b = 0; b < B; ++b) cfg.owner[b] = static_cast<int8_t>(owner[b]);
     std::snprintf(cfg.nodes_path, sizeof(cfg.nodes_path), "%s", nodes_path_.c_str());
 
@@ -40,6 +44,9 @@ int NetMaster::run() {
 
     MPI_Bcast(&cfg, sizeof(NetConfigMPI), MPI_BYTE, 0, comm_);   // configuracion + particion a todos
     eng.initialize(seed_node_, owner, -1);                       // estado del dia 0 (identico al de los workers)
+    std::cout << "[CLIMA] {\"perfil\":\"" << climate_name(config_.climate) << "\",\"factores\":[";
+    for (size_t b = 0; b < eng.climate().size(); ++b) std::cout << (b ? "," : "") << std::setprecision(4) << eng.climate()[b];
+    std::cout << "]}\n";
 
     // 2) Presentacion de los workers
     NetWorkerInfo winfo[3]{};

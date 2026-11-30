@@ -38,7 +38,7 @@ elif [ "$ROLE" = "master" ]; then
 
     echo "[MASTER] Clúster distribuido 100% operativo."
     echo "[MASTER] Para ejecutar simulación:"
-    echo "         mpirun --allow-run-as-root --hostfile /workspace/infrastructure/hosts.ini -np 3 /workspace/epidemic_sim_mpi"
+    echo "         mpirun --allow-run-as-root --hostfile /workspace/infrastructure/hosts.ini -np 3 /workspace/epidemic_sim_mpi --mode net --nodes data/mundo_municipios.csv --partition data/mundo_particion_geo.txt --seed-node 0"
 
     if [ "$#" -gt 0 ]; then
         exec "$@"

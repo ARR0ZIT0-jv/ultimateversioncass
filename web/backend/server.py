@@ -22,12 +22,10 @@ DATA_DIR      = os.path.join(WORKSPACE_DIR, "data")
 
 # Binarios del motor C++ (pueden estar en el directorio raíz o en PATH)
 # El script start.sh del proyecto original los compila; aquí se buscan en orden.
-_ENGINE_CANDIDATES = ["./epidemic_sim", "../epidemic_sim",
-                      "/home/firnt/epidemic-simulator/epidemic_sim"]
-_MPI_CANDIDATES    = ["./epidemic_sim_mpi", "../epidemic_sim_mpi",
-                      "/home/firnt/epidemic-simulator/epidemic_sim_mpi"]
-_MPI_SHIM_CANDIDATES = ["./epidemic_sim_mpi_shim", "../epidemic_sim_mpi_shim",
-                         "/home/firnt/epidemic-simulator/epidemic_sim_mpi_shim"]
+# Rutas relativas a la raíz del proyecto (WORKSPACE_DIR); no dependen del usuario ni de la máquina.
+_ENGINE_CANDIDATES = ["./epidemic_sim", "../epidemic_sim"]
+_MPI_CANDIDATES    = ["./epidemic_sim_mpi", "../epidemic_sim_mpi"]
+_MPI_SHIM_CANDIDATES = ["./epidemic_sim_mpi_shim", "../epidemic_sim_mpi_shim"]
 
 os.makedirs(RESULTS_DIR, exist_ok=True)
 
@@ -89,6 +87,38 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
         with open(os.path.join(DATA_DIR, "epidemics.json"), encoding="utf-8") as f:
             self.send_json(200, json.load(f))
 
+    # ---------------------------------------------------------------- clima
+    _CLIMAS = ("global", "tropical", "tropical_calido", "templado", "frio_templado")
+
+    @staticmethod
+    def _climate(p):
+        """El clima lo aplica el MOTOR (receptividad por latitud de cada pais). 'bypass' lo desactiva."""
+        if bool(p.get("bypass_restrictions", False)):
+            return "global"
+        c = str(p.get("clima_afinidad", "global"))
+        return c if c in EpidemicAPIHandler._CLIMAS else "global"
+
+    # ---------------------------------------------------------------- alcance historico
+    @staticmethod
+    def _historical_ids(p):
+        """Ids de los paises donde la epidemia llego historicamente (None = sin restriccion).
+        El MOTOR aplica la restriccion (--allowed). 'bypass_historical' la desactiva."""
+        if bool(p.get("bypass_historical", False)):
+            return None
+        try:
+            with open(os.path.join(DATA_DIR, "epidemics.json"), encoding="utf-8") as f:
+                epis = json.load(f)["epidemias"]
+            epi = next((e for e in epis if e.get("id") == p.get("epidemic_id")), None)
+            alc = ((epi or {}).get("historico") or {}).get("alcance")
+            if not alc:
+                return None
+            with open(os.path.join(DATA_DIR, "mundo_municipios.csv"), encoding="utf-8") as f:
+                ids = {r["nombre"]: int(r["id"]) for r in csv.DictReader(f)}
+            res = sorted(ids[n] for n in alc if n in ids)
+            return res or None
+        except Exception:
+            return None
+
     # ---------------------------------------------------------------- args motor
     @staticmethod
     def _engine_args(p):
@@ -104,7 +134,9 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
             "--vaccination", str(float(p.get("vaccination", 0.0))),
             "--mask",     str(float(p.get("mask", 0.0))),
             "--seed",     str(int(p.get("seed", 42))),
-        ]
+            "--climate",  EpidemicAPIHandler._climate(p),
+        ] + (["--allowed", ",".join(str(i) for i in ids)]
+             if (ids := EpidemicAPIHandler._historical_ids(p)) else [])
 
     # ---------------------------------------------------------------- MPI
     @staticmethod
@@ -158,6 +190,12 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
 
     # ---------------------------------------------------------------- simulación
     def handle_game_mundo(self, p):
+        try:
+            self._handle_game_mundo(p)
+        except (ValueError, TypeError) as e:
+            self.send_json(400, {"error": f"Parámetro inválido: {e}"})
+
+    def _handle_game_mundo(self, p):
         mode = "mpi" if str(p.get("mode", "net")) == "mpi" else "net"
         threads = max(1, min(int(p.get("threads", 4 if mode == "net" else 2)), 64))
         stamp = f"{int(time.time() * 1000)}"
@@ -179,8 +217,8 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
         if engine is None:
             self.send_json(503, {
                 "error": "No se encontró el binario epidemic_sim. "
-                         "Compila con 'make' en /home/firnt/epidemic-simulator/ "
-                         "o copia epidemic_sim a este directorio."
+                         f"Compila con 'make' en {WORKSPACE_DIR} "
+                         "(o ejecuta ./scripts/start.sh)."
             })
             return
 
@@ -195,8 +233,13 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
 
         t0 = time.time()
         # Ejecutar desde WORKSPACE_DIR para que las rutas relativas funcionen
-        proc = subprocess.run(cmd, cwd=WORKSPACE_DIR,
-                              capture_output=True, text=True, timeout=180)
+        try:
+            proc = subprocess.run(cmd, cwd=WORKSPACE_DIR,
+                                  capture_output=True, text=True, timeout=180)
+        except subprocess.TimeoutExpired:
+            self.send_json(504, {"error": "El motor superó el límite de 180 s.",
+                                 "cmd": " ".join(str(x) for x in cmd)})
+            return
         elapsed = (time.time() - t0) * 1000.0
 
         if proc.returncode != 0:
@@ -210,6 +253,7 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
         # Parsear salida del motor
         links_by_day = {}
         info = None
+        clima = None
         resumen = None
         tele = {}
         mtele = {}
@@ -219,6 +263,8 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
                     d, a, b, c = row[:4]
                     links_by_day.setdefault(d, []).append(
                         [a, b, c, row[4] if len(row) > 4 else 0])
+            elif line.startswith("[CLIMA] "):
+                clima = json.loads(line[len("[CLIMA] "):])
             elif line.startswith("[NET_INFO] "):
                 info = json.loads(line[len("[NET_INFO] "):])
             elif line.startswith("[NET_RESUMEN] "):
@@ -252,54 +298,10 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
                     int(r["recovered"]), int(r["vaccinated"]),
                     int(r["new_infections"])]
 
-        # Moduladores climáticos por latitud si NO se eligen evitar restricciones
-        clima_afinidad = p.get("clima_afinidad", "global")
-        bypass = bool(p.get("bypass_restrictions", False))
-        muni_lats = {}
-        try:
-            with open(os.path.join(DATA_DIR, "mundo_municipios.csv"), encoding="utf-8") as f:
-                for r in csv.DictReader(f):
-                    muni_lats[int(r["id"])] = float(r["lat"])
-        except Exception:
-            pass
-
         n = len(names)
         frames = []
         for d in sorted(days):
             raw_nodes = [days[d].get(i, [0,0,0,0,0]) for i in range(n)]
-            if not bypass and clima_afinidad != "global":
-                # Aplicar penalización biológica/climática según zona geográfica real
-                for i in range(n):
-                    lat = abs(muni_lats.get(i, 20.0))
-                    factor = 1.0
-                    if clima_afinidad == "tropical": # Ej: Dengue, Ébola (mosquitos/reservorios tropicales mueren con frío)
-                        if lat > 45.0: # Regiones polares/gélidas (Rusia, Groenlandia, Canadá, Escandinavia)
-                            factor = 0.02
-                        elif lat > 32.0: # Zonas templadas frías
-                            factor = 0.20
-                        elif lat < 23.5: # Trópicos
-                            factor = 1.25
-                    elif clima_afinidad == "tropical_calido": # Ej: Cólera (prolifera en agua caliente y lluvias tropicales)
-                        if lat > 50.0:
-                            factor = 0.05
-                        elif lat > 35.0:
-                            factor = 0.35
-                    elif clima_afinidad == "templado": # Ej: Peste Negra (pulgas Xenopsylla cheopis se congelan bajo cero)
-                        if lat > 55.0:
-                            factor = 0.15
-                    elif clima_afinidad == "frio_templado": # Ej: Influenza / Gripe Española (mayor estabilidad en frío/baja humedad)
-                        if lat > 40.0:
-                            factor = 1.35
-                        elif lat < 15.0:
-                            factor = 0.60
-
-                    if factor != 1.0:
-                        s, inf, rec, vax, new_i = raw_nodes[i]
-                        # Ajustar número de infectados proporcionales a la restricción climática
-                        new_inf_adj = int(inf * factor)
-                        diff = inf - new_inf_adj
-                        raw_nodes[i] = [s + diff, new_inf_adj, rec, vax, int(new_i * factor)]
-
             fr = {"day": d,
                   "nodes": raw_nodes,
                   "links": links_by_day.get(d, [])}
@@ -312,14 +314,29 @@ class EpidemicAPIHandler(SimpleHTTPRequestHandler):
         peak = max(tot) if tot else 0
         cluster = {"mode": mode, "kind": kind, "label": label,
                    "processes": 3 if mode == "mpi" else 1, "threads": threads}
+        if clima:
+            cluster["clima"] = clima
         if info:
             cluster["workers"]   = info.get("workers", [])
             cluster["partition"] = info.get("particion")
         if resumen:
             cluster["summary"] = resumen
 
+        warning = None
+        sn = int(p.get("seed_node", 0))
+        ids = self._historical_ids(p)
+        fs = (clima or {}).get("factores", [])
+        if ids is not None and sn not in ids:
+            warning = ("El foco inicial está fuera del alcance histórico de esta epidemia: allí no habrá contagio local. "
+                       "Elige un foco dentro de la región histórica o activa 'ignorar alcance histórico'.")
+        elif clima and clima.get("perfil") != "global" and 0 <= sn < len(fs) and fs[sn] == 0:
+            warning = (f"El foco inicial está en un país donde esta enfermedad no puede transmitirse "
+                       f"(clima '{clima['perfil']}'): no habrá contagio local ahí. "
+                       f"Elige otro foco o activa 'ignorar restricciones'.")
+
         self.send_json(200, {
             "success":    True,
+            "warning":    warning,
             "elapsed_ms": round(elapsed, 1),
             "threads":    threads,
             "frames":     frames,

@@ -19,6 +19,12 @@
         "20_39": 0.002,
         "40_59": 0.015,
         "60_mas": 0.085
+      },
+      "historico": {
+        "periodo": "2019–2023",
+        "foco": "China",
+        "alcance": null,
+        "nota": "Pandemia mundial: llegó a todos los continentes habitados. Sin restricción geográfica histórica."
       }
     },
     {
@@ -37,8 +43,17 @@
       "mortalidad_por_edad": {
         "0_19": 0.025,
         "20_39": 0.085,
-        "40_59": 0.050,
+        "40_59": 0.05,
         "60_mas": 0.095
+      },
+      "historico": {
+        "periodo": "1918–1920",
+        "foco": "Estados Unidos",
+        "alcance": null,
+        "nota": "Pandemia mundial que tocó casi todos los países. El origen es discutido (Kansas, Francia, China, Nueva York); se usa EE. UU. por ser la hipótesis más citada. La primera ola no habría llegado a Rusia ni a África subsahariana, pero las siguientes sí.",
+        "fuentes": [
+          "https://pmc.ncbi.nlm.nih.gov/articles/PMC340389"
+        ]
       }
     },
     {
@@ -56,9 +71,55 @@
       "beta": 0.048,
       "mortalidad_por_edad": {
         "0_19": 0.55,
-        "20_39": 0.50,
-        "40_59": 0.60,
+        "20_39": 0.5,
+        "40_59": 0.6,
         "60_mas": 0.75
+      },
+      "historico": {
+        "periodo": "1346–1353",
+        "foco": "Ucrania",
+        "alcance": [
+          "Ucrania",
+          "Turquía",
+          "Grecia",
+          "Italia",
+          "Francia",
+          "España",
+          "Portugal",
+          "Reino Unido",
+          "Irlanda",
+          "Alemania",
+          "Polonia",
+          "Noruega",
+          "Suecia",
+          "Bielorrusia",
+          "Rumania",
+          "Bulgaria",
+          "Serbia",
+          "Hungría",
+          "Lituania",
+          "Estonia",
+          "Rusia",
+          "Siria",
+          "Irak",
+          "Irán",
+          "Arabia Saudita",
+          "Egipto",
+          "Libia",
+          "Túnez",
+          "Argelia",
+          "Marruecos",
+          "Kazajistán",
+          "Uzbekistán",
+          "Turkmenistán",
+          "Kirguistán",
+          "Tayikistán"
+        ],
+        "nota": "Desde Caffa (Crimea, 1347) a Italia, Francia, Iberia, Inglaterra (1348), Alemania, Irlanda y Noruega (1349), Escandinavia y Bálticos (1350) y noroeste de Rusia (1351–53); también Oriente Medio y norte de África. Islandia y Finlandia se libraron. Polonia: una fuente académica (Benedictow) dice que sí fue afectada, otras que se libró; se incluye. No se incluye Asia oriental/sur ni África subsahariana (discutido).",
+        "fuentes": [
+          "https://cambridge.org/core/books/complete-history-of-the-black-death/some-countries-or-regions-that-escaped-the-black-death/8753559906EF8725560ADFFDBD9425EA",
+          "https://www.nationalgeographic.com/history/magazine/2015/10-11/fast-lethal-black-death-spread-mile-per-day/"
+        ]
       }
     },
     {
@@ -78,7 +139,22 @@
         "0_19": 0.45,
         "20_39": 0.48,
         "40_59": 0.58,
-        "60_mas": 0.70
+        "60_mas": 0.7
+      },
+      "historico": {
+        "periodo": "2014–2016",
+        "foco": "Guinea",
+        "alcance": [
+          "Guinea",
+          "Malí",
+          "Senegal",
+          "Nigeria"
+        ],
+        "nota": "Transmisión masiva en Guinea, Liberia y Sierra Leona (OMS/CDC); brotes menores en Nigeria (20 casos), Malí (8) y Senegal (1). Liberia y Sierra Leona no están entre los 111 nodos. Casos importados aislados (EE. UU., España, Reino Unido, Italia) no se simulan.",
+        "fuentes": [
+          "https://www.who.int/emergencies/situations/ebola-outbreak-2014-2016-West-Africa",
+          "https://www.cdc.gov/vhf/ebola/history/2014-2016-outbreak/index.html"
+        ]
       }
     },
     {
@@ -99,6 +175,12 @@
         "20_39": 0.0006,
         "40_59": 0.0025,
         "60_mas": 0.015
+      },
+      "historico": {
+        "periodo": "estacional (todos los años)",
+        "foco": null,
+        "alcance": null,
+        "nota": "Circula todos los años en todo el mundo; no tiene un foco único."
       }
     },
     {
@@ -119,6 +201,99 @@
         "20_39": 0.03,
         "40_59": 0.05,
         "60_mas": 0.16
+      },
+      "historico": {
+        "periodo": "Séptima pandemia, 1961–hoy",
+        "foco": "Indonesia",
+        "alcance": [
+          "Indonesia",
+          "Filipinas",
+          "Tailandia",
+          "Birmania",
+          "India",
+          "Bangladés",
+          "Pakistán",
+          "Nepal",
+          "Camboya",
+          "Laos",
+          "Vietnam",
+          "Malasia",
+          "China",
+          "Corea del Sur",
+          "Corea del Norte",
+          "Japón",
+          "Afganistán",
+          "Irán",
+          "Irak",
+          "Siria",
+          "Yemen",
+          "Arabia Saudita",
+          "Omán",
+          "Turquía",
+          "Uzbekistán",
+          "Turkmenistán",
+          "Tayikistán",
+          "Kirguistán",
+          "Kazajistán",
+          "Papúa Nueva Guinea",
+          "Marruecos",
+          "Argelia",
+          "Libia",
+          "Egipto",
+          "Túnez",
+          "Malí",
+          "Níger",
+          "Chad",
+          "Sudán",
+          "Nigeria",
+          "Etiopía",
+          "Somalia",
+          "Kenia",
+          "Tanzania",
+          "RD Congo",
+          "Rep. Centroafricana",
+          "Angola",
+          "Zambia",
+          "Namibia",
+          "Botsuana",
+          "Sudáfrica",
+          "Madagascar",
+          "Mauritania",
+          "Mozambique",
+          "Camerún",
+          "Costa de Marfil",
+          "Zimbabue",
+          "Guinea",
+          "Ghana",
+          "Rep. del Congo",
+          "Burkina Faso",
+          "Gabón",
+          "Senegal",
+          "Malaui",
+          "Perú",
+          "Ecuador",
+          "Colombia",
+          "Brasil",
+          "Bolivia",
+          "Chile",
+          "Argentina",
+          "Paraguay",
+          "Venezuela",
+          "México",
+          "Guatemala",
+          "Honduras",
+          "Nicaragua",
+          "Guyana",
+          "Surinam",
+          "Rusia",
+          "Ucrania",
+          "Italia"
+        ],
+        "nota": "Séptima pandemia (El Tor): desde Célebes (Indonesia, 1961) a Asia hacia 1966, la URSS (Odesa, 1970), Oriente Medio y África (1970–71; el resto de África hasta 1991), Italia (1973) y, desde 1991 (Perú), casi toda Latinoamérica. No se incluye Norteamérica, el resto de Europa, Oceanía (salvo Papúa Nueva Guinea) ni Uruguay (no verificado).",
+        "fuentes": [
+          "https://en.wikipedia.org/wiki/Seventh_cholera_pandemic",
+          "https://wwwnc.cdc.gov/eid/article/16/7/10-0131_article.htm"
+        ]
       }
     },
     {
@@ -133,12 +308,22 @@
       "clima_afinidad": "tropical",
       "clima_desc": "Incapaz de reproducirse o transmitir en frío (<15°C, como Rusia o Groenlandia). Óptimo absoluto en zonas tropicales y subtropicales cálidas.",
       "descripcion": "Transmitido por el mosquito Aedes aegypti. No hay transmisión en zonas con temperaturas bajo cero.",
-      "beta": 0.040,
+      "beta": 0.04,
       "mortalidad_por_edad": {
         "0_19": 0.003,
         "20_39": 0.0015,
         "40_59": 0.006,
         "60_mas": 0.035
+      },
+      "historico": {
+        "periodo": "siglo XX–hoy",
+        "foco": null,
+        "alcance": null,
+        "nota": "Se extendió por todo el cinturón tropical y subtropical; los límites los pone el clima (receptividad por latitud), no una lista histórica. En Europa hay casos locales esporádicos (Italia, Francia, España, Croacia) y el mosquito vive hasta la costa del mar Negro.",
+        "fuentes": [
+          "https://www.ecdc.europa.eu/en/dengue/surveillance-and-updates/risk-assessment",
+          "https://climate-adapt.eea.europa.eu/en/observatory/topics/health-impacts/infectious-diseases/vector-borne-diseases/dengue-factsheet"
+        ]
       }
     },
     {
@@ -159,7 +344,14 @@
         "20_39": 0.26,
         "40_59": 0.32,
         "60_mas": 0.48
+      },
+      "historico": {
+        "periodo": "antigüedad–1980",
+        "foco": null,
+        "alcance": null,
+        "nota": "Presente en todos los continentes habitados hasta su erradicación en 1980. Sin restricción geográfica histórica."
       }
     }
-  ]
+  ],
+  "_aviso_historico": "El campo 'historico' se contrasto con las fuentes de 'fuentes' (OMS, CDC, ECDC, Cambridge, PMC, Wikipedia) en lo general (paises/regiones y quienes se libraron), pero la LISTA de paises es una interpretacion hecha con esos datos sobre 111 nodos modernos, no un dataset epidemiologico: verificala antes de citarla. alcance=null significa sin restriccion (llego a todo el mundo)."
 }
